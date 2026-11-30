@@ -1,19 +1,10 @@
 import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
-import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
   Box,
   Typography,
   Paper,
   Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TableFooter,
-  TableSortLabel,
-  TablePagination,
   IconButton,
   Menu,
   MenuItem,
@@ -28,31 +19,19 @@ import {
   InputLabel,
   Select,
   SelectChangeEvent,
-  Checkbox,
   Tooltip,
   alpha,
   SwipeableDrawer,
   Divider,
   Stack,
-  Card,
-  CardContent,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  FormControlLabel,
 } from "@mui/material";
-import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Add as AddIcon,
   Download as DownloadIcon,
   ArrowUpward as ArrowUpIcon,
   ArrowDownward as ArrowDownIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
   Description as FileTextIcon,
   TableChart as FileSpreadsheetIcon,
-  UnfoldMore as UnsortedIcon,
   FilterList as FilterIcon,
   AccountBalanceWallet as WalletIcon,
   TrendingUp as TrendingUpIcon,
@@ -63,15 +42,13 @@ import {
   Refresh as RefreshIcon,
   Close as CloseIcon,
 } from "@mui/icons-material";
-import TransactionTags from "@/presentation/components/ui/TransactionTags";
 import SearchBar from "@/presentation/components/ui/SearchBar";
-import MobileTransactionRow from "@/presentation/components/ui/MobileTransactionRow";
+import TransactionGrid, { sortTransactions, useTransactionGridSort } from "@/presentation/components/ui/TransactionGrid";
 import { Transaction, PaymentMethodConfig } from "@/domain/entities";
 import { MONTHS, CREATE_TRANSACTION_BUTTON } from "@/shared/constants";
 import { useNotification } from "@/presentation/contexts";
-import { useCurrency, usePrivacyMode, useLayoutSpacing } from "@/presentation/hooks";
+import { useLayoutSpacing } from "@/presentation/hooks";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
-import EmptyState from "@/presentation/components/ui/EmptyState";
 import NixButton from "@/presentation/components/radix/Button";
 import { getEffectiveReportDate } from "@/domain/usecases/transactionUtils";
 import { generateRecurringTransactions } from "@/domain/usecases/recurringUtils";
@@ -87,20 +64,6 @@ interface TransactionsViewProps {
   onDateChange: (month: number, year: number) => void;
   onRefreshData?: () => Promise<void>;
   paymentMethodConfigs?: PaymentMethodConfig[];
-}
-
-type SortDirection = "asc" | "desc";
-type SortColumn =
-  | "date"
-  | "description"
-  | "category"
-  | "paymentMethod"
-  | "type"
-  | "amount";
-
-interface SortConfig {
-  column: SortColumn;
-  direction: SortDirection;
 }
 
 const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -136,25 +99,12 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
   >("all");
   const [showFilters, setShowFilters] = useState(false);
 
-  // Estado de ordenação
-  const [sortConfig, setSortConfig] = useState<SortConfig>({
-    column: "date",
-    direction: "desc",
-  });
-
-  // Estado de paginação
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(25);
+  const { sortConfig, handleSort } = useTransactionGridSort();
 
   // Menus
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [isUpdatingPayment, setIsUpdatingPayment] = useState(false);
-  const { formatWithSign } = useCurrency();
-  const { formatPrivateValue } = usePrivacyMode();
-
   // Combina transações reais + virtuais, usando invoiceDueDate (ou data calculada
   // pelo config do método de pagamento) para determinar o mês de cada transação.
   const allTransactions = useMemo(() => {
@@ -214,7 +164,7 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
 
   // Filtra e ordena dados
   const filteredData = useMemo(() => {
-    let result = allTransactions.filter((t) => {
+    const result = allTransactions.filter((t) => {
       const matchesSearch =
         t.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
         t.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -239,46 +189,7 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
       );
     });
 
-    // Ordenação
-    result = [...result].sort((a, b) => {
-      let aValue: string | number | Date;
-      let bValue: string | number | Date;
-
-      switch (sortConfig.column) {
-        case "date":
-          aValue = new Date(a.date).getTime();
-          bValue = new Date(b.date).getTime();
-          break;
-        case "description":
-          aValue = a.description.toLowerCase();
-          bValue = b.description.toLowerCase();
-          break;
-        case "category":
-          aValue = a.category.toLowerCase();
-          bValue = b.category.toLowerCase();
-          break;
-        case "paymentMethod":
-          aValue = a.paymentMethod.toLowerCase();
-          bValue = b.paymentMethod.toLowerCase();
-          break;
-        case "type":
-          aValue = a.type;
-          bValue = b.type;
-          break;
-        case "amount":
-          aValue = a.type === "expense" ? -a.amount : a.amount;
-          bValue = b.type === "expense" ? -b.amount : b.amount;
-          break;
-        default:
-          return 0;
-      }
-
-      if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
-      if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
-      return 0;
-    });
-
-    return result;
+    return sortTransactions(result, sortConfig);
   }, [
     allTransactions,
     searchTerm,
@@ -288,49 +199,6 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
     filterPaymentStatus,
     sortConfig,
   ]);
-
-  // Dados paginados
-  const paginatedData = useMemo(() => {
-    if (isMobile) return filteredData;
-    const start = page * rowsPerPage;
-    return filteredData.slice(start, start + rowsPerPage);
-  }, [filteredData, page, rowsPerPage, isMobile]);
-
-  const DESKTOP_ROW_HEIGHT = 34;
-  const VIRTUALIZE_THRESHOLD = 40;
-  const isDesktopVirtualized = !isMobile && paginatedData.length > VIRTUALIZE_THRESHOLD;
-  const desktopTableParentRef = useRef<HTMLDivElement>(null);
-  const desktopRowVirtualizer = useVirtualizer({
-    count: paginatedData.length,
-    getScrollElement: () => desktopTableParentRef.current,
-    estimateSize: () => DESKTOP_ROW_HEIGHT,
-    overscan: 5,
-    enabled: isDesktopVirtualized,
-  });
-
-  const mobileListParentRef = useRef<HTMLDivElement>(null);
-  const CARD_ESTIMATE_HEIGHT = 61;
-  const mobileListVirtualizer = useVirtualizer({
-    count: paginatedData.length,
-    getScrollElement: () => mobileListParentRef.current,
-    estimateSize: () => CARD_ESTIMATE_HEIGHT,
-    measureElement: (el) => el?.getBoundingClientRect().height ?? CARD_ESTIMATE_HEIGHT,
-    overscan: 3,
-    enabled: isMobile && paginatedData.length > 30,
-  });
-
-  const desktopRows = desktopRowVirtualizer.getVirtualItems();
-  const desktopTopSpace = desktopRows[0]?.start ?? 0;
-  const desktopBottomSpace = Math.max(0, desktopRowVirtualizer.getTotalSize() - (desktopRows.at(-1)?.end ?? 0));
-
-  // Handler de ordenação
-  const handleSort = useCallback((column: SortColumn) => {
-    setSortConfig((prev) => ({
-      column,
-      direction:
-        prev.column === column && prev.direction === "asc" ? "desc" : "asc",
-    }));
-  }, []);
 
   // Handler de refresh
   const handleRefresh = useCallback(async () => {
@@ -544,160 +412,6 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
       setAnchorEl(null);
     }
   };
-
-  const selectedTransaction = allTransactions.find((transaction) => transaction.id === detailId);
-  const detailInvoiceDate = selectedTransaction && getEffectiveReportDate(selectedTransaction, paymentMethodConfigs);
-  const mobileAmount = (transaction: Transaction) =>
-    formatPrivateValue(formatWithSign(transaction.type === "income" ? transaction.amount : -transaction.amount));
-
-  const handleDetailPaymentChange = async (transaction: Transaction, isPaid: boolean) => {
-    setIsUpdatingPayment(true);
-    try {
-      await onTogglePaid(transaction.id, isPaid);
-    } catch {
-      showError("Não foi possível alterar o status do pagamento. Tente novamente.");
-    } finally {
-      setIsUpdatingPayment(false);
-    }
-  };
-
-  const renderMobileRow = (transaction: Transaction, index: number) => (
-    <MobileTransactionRow
-      key={transaction.id}
-      transaction={transaction}
-      amount={mobileAmount(transaction)}
-      onOpenDetails={setDetailId}
-      isLast={index === paginatedData.length - 1}
-    />
-  );
-
-  // Header com estilo de ordenação
-  const headerCellSx = {
-    fontWeight: 600,
-    fontSize: 11,
-    letterSpacing: "0.08em",
-    textTransform: "uppercase" as const,
-    color: "text.secondary",
-    py: 0.75,
-    px: 1,
-    bgcolor: isDarkMode
-      ? alpha(theme.palette.background.default, 0.5)
-      : alpha(theme.palette.grey[50], 0.95),
-    borderBottom: `1px solid ${
-      isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.08)
-    }`,
-    whiteSpace: "nowrap" as const,
-  };
-
-  const renderSortableHeader = (
-    column: SortColumn,
-    label: string,
-    width?: number | string
-  ) => (
-    <TableCell sx={{ ...headerCellSx, width }}>
-      <TableSortLabel
-        active={sortConfig.column === column}
-        direction={sortConfig.column === column ? sortConfig.direction : "asc"}
-        onClick={() => handleSort(column)}
-        IconComponent={sortConfig.column === column ? undefined : UnsortedIcon}
-        sx={{
-          "& .MuiTableSortLabel-icon": {
-            opacity: sortConfig.column === column ? 1 : 0.4,
-            color:
-              sortConfig.column === column ? "primary.main" : "text.disabled",
-          },
-          "&:hover": {
-            color: "primary.main",
-            "& .MuiTableSortLabel-icon": { opacity: 1 },
-          },
-        }}
-      >
-        {label}
-      </TableSortLabel>
-    </TableCell>
-  );
-
-  // Estilos de linha - transações recorrentes/auto usam apenas tags para identificação
-  const getRowSx = (index: number) => ({
-    transition: "all 0.15s ease",
-    cursor: "pointer",
-    bgcolor:
-      index % 2 === 0
-        ? "transparent"
-        : isDarkMode
-        ? alpha(theme.palette.action.hover, 0.08)
-        : alpha(theme.palette.action.hover, 0.06),
-    "&:hover": {
-      bgcolor: isDarkMode
-        ? alpha(theme.palette.primary.main, 0.08)
-        : alpha(theme.palette.primary.main, 0.04),
-    },
-    "& td": {
-      borderBottom: `1px solid ${
-        isDarkMode ? alpha("#FFFFFF", 0.04) : alpha("#000000", 0.04)
-      }`,
-      py: 0,
-      px: 1,
-      height: DESKTOP_ROW_HEIGHT,
-      whiteSpace: "nowrap",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-    },
-  });
-
-  const renderDesktopRow = (t: Transaction, index: number) => (
-    <TableRow key={t.id} onClick={() => onEdit(t)} sx={getRowSx(index)}>
-      <TableCell align="center" onClick={(event) => event.stopPropagation()}>
-        <Tooltip title={t.isVirtual ? "Marcar ocorrência recorrente" : t.isPaid !== false ? "Pago" : "Não pago"}>
-          <Checkbox
-            checked={t.isPaid !== false}
-            onChange={(event) => onTogglePaid(t.id, event.target.checked)}
-            inputProps={{ "aria-label": `Status de pagamento de ${t.description}` }}
-            size="small"
-            color={t.isVirtual ? "info" : "success"}
-            sx={{ p: 0.5 }}
-          />
-        </Tooltip>
-      </TableCell>
-      <TableCell sx={{ fontFamily: "monospace", fontSize: 12 }}>{formatDate(t.date)}</TableCell>
-      <TableCell>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
-          <Typography variant="body2" fontWeight={500} noWrap title={t.description}>
-            {t.description}
-          </Typography>
-          <TransactionTags transaction={t} compact />
-        </Box>
-      </TableCell>
-      <TableCell>
-        <Chip label={categoryLabel(t.category)} title={categoryLabel(t.category)} size="small" variant="outlined" sx={{ height: 20 }} />
-      </TableCell>
-      <TableCell>
-        <Typography variant="caption" color="text.secondary" display="block" noWrap title={paymentMethodLabel(t.paymentMethod)}>
-          {paymentMethodLabel(t.paymentMethod)}
-        </Typography>
-      </TableCell>
-      <TableCell align="center">
-        {t.type === "income" ? <ArrowUpIcon titleAccess="Receita" sx={{ fontSize: 16, color: "success.main" }} /> : <ArrowDownIcon titleAccess="Despesa" sx={{ fontSize: 16, color: "error.main" }} />}
-      </TableCell>
-      <TableCell align="right" sx={{ fontFamily: "monospace", fontWeight: 600, color: t.type === "income" ? "success.main" : "error.main" }}>
-        {t.type === "expense" && "- "}{formatCurrency(t.amount || 0)}
-      </TableCell>
-      <TableCell align="center" onClick={(event) => event.stopPropagation()}>
-        <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5 }}>
-          <Tooltip title={t.isVirtual ? "Editar transação recorrente" : "Editar"}>
-            <IconButton size="small" aria-label={`Editar ${t.description}`} onClick={() => onEdit(t)} color="primary">
-              <EditIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t.isVirtual ? "Excluir transação recorrente" : "Excluir"}>
-            <IconButton size="small" aria-label={`Excluir ${t.description}`} onClick={() => onDelete(t)} color="error">
-              <DeleteIcon sx={{ fontSize: 16 }} />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </TableCell>
-    </TableRow>
-  );
 
   return (
     <Box
@@ -1661,329 +1375,17 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
         )}
       </Paper>
 
-      {isMobile ? (
-        <Box>
-          {paginatedData.length > 0 ? (
-            <>
-              {isMobile && paginatedData.length > 30 ? (
-                <Paper
-                  ref={mobileListParentRef}
-                  elevation={0}
-                  sx={{
-                    maxHeight: "70vh",
-                    overflow: "auto",
-                    borderRadius: "20px",
-                    border: `1px solid ${isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.07)}`,
-                    bgcolor: isDarkMode ? alpha(theme.palette.background.paper, 0.4) : "#ffffff",
-                    boxShadow: isDarkMode 
-                      ? "0 4px 20px -4px rgba(0,0,0,0.3)" 
-                      : "0 4px 20px -4px rgba(99,102,241,0.05)",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      height: `${mobileListVirtualizer.getTotalSize()}px`,
-                      width: "100%",
-                      position: "relative",
-                    }}
-                  >
-                    {mobileListVirtualizer.getVirtualItems().map((virtualRow) => {
-                      const t = paginatedData[virtualRow.index];
-                      return (
-                        <Box
-                          key={t.id}
-                          ref={mobileListVirtualizer.measureElement}
-                          data-index={virtualRow.index}
-                          sx={{
-                            position: "absolute",
-                            top: 0,
-                            left: 0,
-                            width: "100%",
-                            transform: `translateY(${virtualRow.start}px)`,
-                            pb: 0,
-                          }}
-                        >
-                          {renderMobileRow(t, virtualRow.index)}
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                </Paper>
-              ) : (
-                <Paper
-                  elevation={0}
-                  sx={{
-                    borderRadius: "20px",
-                    overflow: "hidden",
-                    border: `1px solid ${isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.07)}`,
-                    bgcolor: isDarkMode ? alpha(theme.palette.background.paper, 0.4) : "#ffffff",
-                    boxShadow: isDarkMode 
-                      ? "0 4px 20px -4px rgba(0,0,0,0.3)" 
-                      : "0 4px 20px -4px rgba(99,102,241,0.05)",
-                  }}
-                >
-                  {paginatedData.map(renderMobileRow)}
-                </Paper>
-              )}
-
-              {/* Summary Footer */}
-              <Card
-                elevation={0}
-                sx={{
-                  position: "relative",
-                  overflow: "hidden",
-                  mt: 1,
-                  background: isDarkMode
-                    ? `linear-gradient(135deg, ${alpha(
-                        theme.palette.background.paper,
-                        0.7
-                      )} 0%, ${alpha(
-                        theme.palette.background.paper,
-                        0.5
-                      )} 100%)`
-                    : `linear-gradient(135deg, ${alpha(
-                        "#FFFFFF",
-                        0.85
-                      )} 0%, ${alpha("#FFFFFF", 0.65)} 100%)`,
-                  backdropFilter: "blur(12px)",
-                  border: `1px solid ${
-                    isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)
-                  }`,
-                  borderRadius: "14px",
-                  boxShadow: isDarkMode
-                    ? `0 4px 16px -4px ${alpha(
-                        balance >= 0 ? "#059669" : "#DC2626",
-                        0.2
-                      )}`
-                    : `0 4px 16px -4px ${alpha(
-                        balance >= 0 ? "#059669" : "#DC2626",
-                        0.15
-                      )}`,
-                  "&::before": {
-                    content: '""',
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background:
-                      balance >= 0
-                        ? isDarkMode
-                          ? "linear-gradient(135deg, rgba(5, 150, 105, 0.1) 0%, rgba(16, 185, 129, 0.04) 100%)"
-                          : "linear-gradient(135deg, rgba(5, 150, 105, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%)"
-                        : isDarkMode
-                        ? "linear-gradient(135deg, rgba(220, 38, 38, 0.1) 0%, rgba(239, 68, 68, 0.04) 100%)"
-                        : "linear-gradient(135deg, rgba(220, 38, 38, 0.05) 0%, rgba(239, 68, 68, 0.02) 100%)",
-                    pointerEvents: "none",
-                    zIndex: 0,
-                  },
-                }}
-              >
-                <CardContent
-                  sx={{
-                    position: "relative",
-                    zIndex: 1,
-                    p: 1.5,
-                    "&:last-child": { pb: 1.5 },
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    fontWeight={600}
-                    sx={{ color: "text.secondary" }}
-                  >
-                    Saldo
-                  </Typography>
-                  <Typography
-                    variant="body1"
-                    fontWeight={700}
-                    sx={{
-                      color: balance >= 0 ? "#059669" : "#DC2626",
-                      letterSpacing: "-0.02em",
-                    }}
-                  >
-                    {formatCurrency(balance)}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </>
-          ) : (
-            <EmptyState
-              type="transactions"
-              title="Nenhuma transação encontrada"
-              description="Nenhuma transação corresponde aos filtros atuais."
-              compact
-            />
-          )}
-
-          <Dialog
-            open={Boolean(selectedTransaction)}
-            onClose={() => setDetailId(null)}
-            fullWidth
-            maxWidth="xs"
-            aria-labelledby="mobile-transaction-title"
-          >
-            {selectedTransaction && (
-              <>
-                <DialogTitle id="mobile-transaction-title" sx={{ overflowWrap: "anywhere" }}>
-                  {selectedTransaction.description}
-                </DialogTitle>
-                <DialogContent dividers>
-                  <Typography
-                    variant="h5"
-                    fontWeight={700}
-                    color={selectedTransaction.type === "income" ? "success.main" : "error.main"}
-                  >
-                    {mobileAmount(selectedTransaction)}
-                  </Typography>
-                  <Box
-                    component="dl"
-                    sx={{
-                      my: 2,
-                      display: "grid",
-                      gridTemplateColumns: "auto minmax(0, 1fr)",
-                      gap: 1.25,
-                      "& dt": { color: "text.secondary" },
-                      "& dd": { m: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
-                    }}
-                  >
-                    <dt>Tipo</dt><dd>{selectedTransaction.type === "income" ? "Receita" : "Despesa"}</dd>
-                    <dt>Categoria</dt><dd>{categoryLabel(selectedTransaction.category)}</dd>
-                    <dt>Método de pagamento</dt><dd>{paymentMethodLabel(selectedTransaction.paymentMethod)}</dd>
-                    <dt>Data</dt><dd>{formatDate(selectedTransaction.date)}</dd>
-                    {detailInvoiceDate && (selectedTransaction.invoiceDueDate || detailInvoiceDate !== selectedTransaction.date) && (
-                      <><dt>Vencimento da fatura</dt><dd>{formatDate(detailInvoiceDate)}</dd></>
-                    )}
-                    {selectedTransaction.installments && selectedTransaction.installments > 1 && (
-                      <><dt>Parcela</dt><dd>{selectedTransaction.currentInstallment ?? 1} / {selectedTransaction.installments}</dd></>
-                    )}
-                    {(selectedTransaction.isRecurring || selectedTransaction.isVirtual) && (
-                      <><dt>Recorrência</dt><dd>{selectedTransaction.frequency === "yearly" ? "Anual" : selectedTransaction.frequency === "monthly" ? "Mensal" : "Recorrentes"}</dd></>
-                    )}
-                    {selectedTransaction.isShared && (
-                      <><dt>Compartilhada</dt><dd>{selectedTransaction.sharedWith || "Yes"}</dd></>
-                    )}
-                    {selectedTransaction.notes && <><dt>Observações</dt><dd>{selectedTransaction.notes}</dd></>}
-                  </Box>
-                  <TransactionTags transaction={selectedTransaction} />
-                  <FormControlLabel
-                    label="Pago"
-                    control={<Checkbox
-                      checked={selectedTransaction.isPaid !== false}
-                      disabled={isUpdatingPayment}
-                      onChange={(event) => void handleDetailPaymentChange(selectedTransaction, event.target.checked)}
-                    />}
-                  />
-                </DialogContent>
-                <DialogActions sx={{ px: 2, pb: 2, flexWrap: "wrap", gap: 1 }}>
-                  <NixButton variant="ghost" color="gray" onClick={() => setDetailId(null)}>Fechar</NixButton>
-                  <NixButton variant="soft" color="red" onClick={() => {
-                    setDetailId(null);
-                    onDelete(selectedTransaction);
-                  }}>Excluir</NixButton>
-                  <NixButton onClick={() => {
-                    setDetailId(null);
-                    onEdit(selectedTransaction);
-                  }}>Editar</NixButton>
-                </DialogActions>
-              </>
-            )}
-          </Dialog>
-
-        </Box>
-      ) : (
-        /* Desktop Table View */
-        <Paper
-          elevation={0}
-          sx={{
-            borderRadius: "20px",
-            overflow: "hidden",
-            bgcolor: isDarkMode
-              ? alpha(theme.palette.background.paper, 0.7)
-              : alpha("#FFFFFF", 0.9),
-            backdropFilter: "blur(20px)",
-            border: `1px solid ${
-              isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)
-            }`,
-          }}
-        >
-          <TableContainer ref={desktopTableParentRef} sx={{ maxHeight: isDesktopVirtualized ? 552 : undefined }}>
-            <Table size="small" stickyHeader={isDesktopVirtualized} sx={{ tableLayout: "fixed", minWidth: 720 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ ...headerCellSx, width: 48, textAlign: "center" }}>Pago</TableCell>
-                  {renderSortableHeader("date", "Data", 86)}
-                  {renderSortableHeader("description", "Descrição")}
-                  {renderSortableHeader("category", "Categoria", 108)}
-                  {renderSortableHeader("paymentMethod", "Método", 100)}
-                  {renderSortableHeader("type", "Tipo", 64)}
-                  {renderSortableHeader("amount", "Valor", 110)}
-                  <TableCell sx={{ ...headerCellSx, width: 78, textAlign: "center" }}>Ações</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {isDesktopVirtualized ? (
-                  <>
-                    {desktopTopSpace > 0 && (
-                      <TableRow aria-hidden><TableCell colSpan={8} sx={{ height: desktopTopSpace, p: 0, border: 0 }} /></TableRow>
-                    )}
-                    {desktopRows.map(({ index }) => renderDesktopRow(paginatedData[index], index))}
-                    {desktopBottomSpace > 0 && (
-                      <TableRow aria-hidden><TableCell colSpan={8} sx={{ height: desktopBottomSpace, p: 0, border: 0 }} /></TableRow>
-                    )}
-                  </>
-                ) : paginatedData.length ? (
-                  paginatedData.map(renderDesktopRow)
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={8} sx={{ textAlign: "center", py: 6 }}>
-                      <WalletIcon sx={{ fontSize: 48, color: "text.disabled", mb: 2, display: "block", mx: "auto" }} />
-                      <Typography color="text.secondary" fontStyle="italic">
-                        Nenhuma transação corresponde aos filtros atuais.
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-              {!isDesktopVirtualized && filteredData.length > 0 && (
-                <TableFooter>
-                  <TableRow sx={{ bgcolor: isDarkMode ? alpha(theme.palette.background.default, 0.3) : alpha(theme.palette.grey[50], 0.5) }}>
-                    <TableCell colSpan={6} align="right" sx={{ fontWeight: 600 }}>Total filtrado:</TableCell>
-                    <TableCell align="right" sx={{ fontFamily: "monospace", fontWeight: 600, color: balance >= 0 ? "success.main" : "error.main" }}>
-                      {formatCurrency(balance)}
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableFooter>
-              )}
-            </Table>
-          </TableContainer>
-
-          {/* Paginação */}
-          {filteredData.length > 0 && (
-            <TablePagination
-              component="div"
-              count={filteredData.length}
-              page={page}
-              onPageChange={(_, newPage) => setPage(newPage)}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={(e) => {
-                setRowsPerPage(parseInt(e.target.value, 10));
-                setPage(0);
-              }}
-              rowsPerPageOptions={[10, 25, 50, 100]}
-              sx={{
-                borderTop: `1px solid ${
-                  isDarkMode ? alpha("#FFFFFF", 0.06) : alpha("#000000", 0.06)
-                }`,
-              }}
-            />
-          )}
-        </Paper>
-      )}
+      <TransactionGrid
+        rows={filteredData}
+        periodTransactions={allTransactions}
+        paymentMethodConfigs={paymentMethodConfigs}
+        balance={balance}
+        sortConfig={sortConfig}
+        onSort={handleSort}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onTogglePaid={onTogglePaid}
+      />
     </Box>
   );
 };

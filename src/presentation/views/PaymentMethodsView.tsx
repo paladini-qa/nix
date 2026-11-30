@@ -38,7 +38,7 @@ interface PaymentMethodsViewProps {
   selectedMonth: number;
   selectedYear: number;
   onSelectPaymentMethod: (method: string) => void;
-  onPayAll: (ids: string[]) => void;
+  onPayAll: (ids: string[]) => Promise<void>;
   onRemovePaymentMethod: (method: string) => void;
   onUpdatePaymentMethodColor: (method: string, colors: ColorConfig) => void;
   onAddPaymentMethodConfig: (config: Omit<PaymentMethodConfig, "id">) => Promise<void>;
@@ -193,7 +193,7 @@ const PaymentMethodsView: React.FC<PaymentMethodsViewProps> = ({
     const ids = monthTransactions
       .filter((transaction) => !transaction.isPaid && transaction.paymentMethod === method)
       .map((transaction) => transaction.id);
-    onPayAll(ids);
+    return onPayAll(ids);
   };
 
   return (

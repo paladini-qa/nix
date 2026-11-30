@@ -34,6 +34,7 @@ test("shows and compares payment method expenses for the selected month", async 
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     }));
   }, user);
+  const paidIds: string[] = [];
   await page.route("https://nix-audit.invalid/**", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/user_settings")) {
@@ -42,6 +43,15 @@ test("shows and compares payment method expenses for the selected month", async 
         categories_income: DEFAULT_CATEGORIES.income, categories_expense: DEFAULT_CATEGORIES.expense,
         payment_methods: methods.map(({ name }) => name), payment_method_configs: methods,
       } });
+    }
+    if (url.pathname.endsWith("/transactions") && route.request().method() === "PATCH") {
+      const id = url.searchParams.get("id")?.slice(3);
+      const transaction = transactions.find((item) => item.id === id);
+      if (transaction) {
+        Object.assign(transaction, route.request().postDataJSON());
+        paidIds.push(transaction.id);
+        return route.fulfill({ json: transaction });
+      }
     }
     return route.fulfill({ json: url.pathname.endsWith("/transactions") && !url.searchParams.has("or") ? transactions : [] });
   });
@@ -80,6 +90,21 @@ test("shows and compares payment method expenses for the selected month", async 
   await expect(page.getByRole("dialog", { name: "Novo método de pagamento" }).getByRole("button", { name: "Cartão", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cancelar" }).click();
 
+  await table.getByRole("button", { name: "Marcar como pago em Azul", exact: true }).click();
+  await expect(table.getByRole("button", { name: "Marcar como pago em Azul", exact: true })).toHaveCount(0);
+  await expect.poll(() => paidIds).toEqual([transactions[1].id]);
+  await expect(main.getByText("Total a pagar", { exact: true }).locator("..")).toContainText(/R\$\s*650,00/);
+
+  await table.getByRole("button", { name: "Ver transações de Azul", exact: true }).click();
+  const detailGrid = main.getByRole("table", { name: "Transações", exact: true });
+  await expect(detailGrid.getByRole("columnheader")).toHaveText([
+    "Pago", "Data", "Descrição", "Categoria", "Método", "Tipo", "Valor", "Ações",
+  ]);
+  await expect(detailGrid.getByRole("checkbox", { name: "Status de pagamento de Compra no Azul" })).toBeChecked();
+  await expect(detailGrid.getByRole("button", { name: "Editar Compra no Azul" })).toBeVisible();
+  await expect(detailGrid.getByText("Despesa no mês seguinte")).toHaveCount(0);
+  await main.getByRole("button", { name: "Voltar aos métodos de pagamento" }).click();
+
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(table.getByRole("row", { name: /Pix/ })).toContainText("60% · 1 despesa");
   await expect.poll(() => table.evaluate((element) => element.getBoundingClientRect().right)).toBeLessThanOrEqual(375);
@@ -88,4 +113,8 @@ test("shows and compares payment method expenses for the selected month", async 
   await page.getByRole("menuitem", { name: "Pix", exact: true }).click();
   await expect(main.getByText("Compra via Pix", { exact: true })).toBeVisible();
   await expect(main.getByText("Compra no Azul", { exact: true })).toHaveCount(0);
+  await main.getByRole("button", { name: /Compra via Pix/ }).click();
+  const details = page.getByRole("dialog", { name: "Compra via Pix" });
+  await expect(details.getByRole("checkbox", { name: "Pago" })).not.toBeChecked();
+  await expect(details.getByRole("button", { name: "Editar" })).toBeVisible();
 });

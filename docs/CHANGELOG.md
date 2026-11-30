@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Payment method transactions** — Restore the direct action to mark a method’s pending transactions as paid for the selected month. Use the Transactions grid for payment-method details on desktop and mobile.
+  - **Added files** — `src/presentation/components/ui/TransactionGrid.tsx`
+  - **Modified files** — `src/presentation/views/{TransactionsView,PaymentMethodsView,PaymentMethodDetailView}.tsx`, `src/presentation/widgets/PaymentMethodsOverview.tsx`, `src/presentation/layouts/shell/AppViewSwitcher.tsx`, `e2e/audit/payment-methods.spec.ts`, `docs/REQUIREMENTS.md`
+
+### Fixed
+
 - **Recurring charts** — Show recurring expenses by category and estimated balance for the selected month. Include actual and projected occurrences with their occurrence amounts and invoice dates.
   - **Modified files** — `src/domain/usecases/recurringUtils.ts`, `src/presentation/views/RecurringView.tsx`, `src/presentation/layouts/shell/AppViewSwitcher.tsx`, `tests/utils/recurringUtils.test.ts`, `e2e/audit/transactions.spec.ts`, `docs/REQUIREMENTS.md`
 

@@ -479,9 +479,7 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
                 paymentMethodConfigs={paymentMethodConfigs}
                 selectedMonth={filters.month}
                 selectedYear={filters.year}
-                onDateChange={(month, year) => setFilters({ month, year })}
                 onBack={() => setSelectedPaymentMethod(null)}
-                onNewTransaction={handleNewTransaction}
                 onPayAll={handlePayAll}
                 onTogglePaid={handleTogglePaid}
                 onEdit={handleEditAware}

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import {
   Box, ButtonBase, IconButton, Menu, MenuItem, Paper, Stack, Table, TableBody,
-  TableCell, TableFooter, TableHead, TableRow, TableSortLabel, Typography, alpha, useTheme,
+  TableCell, TableFooter, TableHead, TableRow, TableSortLabel, Tooltip, Typography, alpha, useTheme,
 } from "@mui/material";
 import {
-  ArrowRight, CalendarCheck, ChevronRight, CreditCard, Layers, MoreHorizontal,
+  ArrowRight, CalendarCheck, ChevronRight, CircleCheck, CreditCard, Layers, MoreHorizontal,
   TrendingDown, TriangleAlert,
 } from "lucide-react";
 import type { ColorConfig, PaymentMethodConfig } from "@/domain/entities";
@@ -32,7 +32,7 @@ interface PaymentMethodsOverviewProps {
   onSelect: (method: string) => void;
   onEdit: (config: PaymentMethodConfig) => void;
   onRemove: (method: string) => void;
-  onPayAll: (method: string) => void;
+  onPayAll: (method: string) => Promise<void>;
 }
 
 const formatShare = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
@@ -103,6 +103,16 @@ export default function PaymentMethodsOverview({
   });
   const selected = actionMenu && methods.find((method) => method.name === actionMenu.name);
   const selectedConfig = selected && getConfig(selected.name);
+  const [payingMethod, setPayingMethod] = useState<string | null>(null);
+  const payMethod = async (method: string) => {
+    if (payingMethod) return;
+    setPayingMethod(method);
+    try {
+      await onPayAll(method);
+    } finally {
+      setPayingMethod(null);
+    }
+  };
   const menuAction = (action: () => void) => {
     setActionMenu(null);
     action();
@@ -159,10 +169,10 @@ export default function PaymentMethodsOverview({
             }}>
               <colgroup>
                 <Box component="col" sx={{ width: { xs: "auto", sm: "30%" } }} />
-                <Box component="col" sx={{ width: { xs: "34%", sm: "20%" } }} />
-                <Box component="col" sx={{ width: { sm: "34%" }, display: { xs: "none", sm: "table-column" } }} />
+                <Box component="col" sx={{ width: { xs: 84, sm: "18%" } }} />
                 <Box component="col" sx={{ display: { xs: "none", sm: "table-column" } }} />
-                <Box component="col" sx={{ width: { xs: 56, sm: 68, md: 82 } }} />
+                <Box component="col" sx={{ width: { sm: 102 }, display: { xs: "none", sm: "table-column" } }} />
+                <Box component="col" sx={{ width: { xs: 96, sm: 104, lg: 212 } }} />
               </colgroup>
               <TableHead>
                 <TableRow>
@@ -198,22 +208,50 @@ export default function PaymentMethodsOverview({
                             borderRadius: 1, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" },
                           }}
                         >
-                          <PaymentMethodIcon imageUrl={config?.imageUrl} colors={getColors(method.name)} type={config?.type} size={29} borderRadius="6px" iconSize={16} />
+                          <PaymentMethodIcon
+                            imageUrl={config?.imageUrl} colors={getColors(method.name)} type={config?.type}
+                            size={29} borderRadius="6px" iconSize={16}
+                            sx={{ "@media (max-width: 360px)": { display: "none" } }}
+                          />
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography title={method.label} variant="body2" fontWeight={650} noWrap>{method.label}</Typography>
+                            <Typography title={method.label} variant="body2" fontWeight={650} sx={{
+                              display: { xs: "-webkit-box", sm: "block" }, WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
+                              lineHeight: 1.25, whiteSpace: { sm: "nowrap" }, overflow: "hidden", textOverflow: "ellipsis",
+                            }}>{method.label}</Typography>
                             <Typography sx={{ display: { xs: "block", sm: "none" }, color: "text.secondary", fontSize: 10.5 }}>
                               {formatShare.format(method.share)} · {method.expenseCount} {method.expenseCount === 1 ? "despesa" : "despesas"}
                             </Typography>
                           </Box>
                         </ButtonBase>
                       </TableCell>
-                      <TableCell sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: 12, md: 14 }, overflowWrap: "anywhere" }}>{formatCurrency(method.totalExpense)}</TableCell>
+                      <TableCell sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: 12, md: 14 }, overflowWrap: "anywhere", "&&": { px: { xs: 0.5, md: 2 } } }}>{formatCurrency(method.totalExpense)}</TableCell>
                       <TableCell sx={mobileHidden}>
                         <ShareBar value={method.share} color={method.color} />
                       </TableCell>
                       <TableCell align="center" sx={mobileHidden}>{method.expenseCount}</TableCell>
-                      <TableCell>
+                      <TableCell sx={{ "&&": { px: { xs: 0.25, md: 1 } } }}>
                         <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={{ xs: 0, sm: 0.5 }}>
+                          {method.hasUnpaidTransactions && (
+                            <Tooltip title="Marcar como pago">
+                              <span onClick={(event) => event.stopPropagation()}>
+                                <NixButton
+                                  size="sm"
+                                  variant="soft"
+                                  color="green"
+                                  disabled={payingMethod !== null}
+                                  loading={payingMethod === method.name}
+                                  aria-label={`Marcar como pago em ${method.label}`}
+                                  aria-busy={payingMethod === method.name}
+                                  onClick={() => void payMethod(method.name)}
+                                >
+                                  <CircleCheck size={16} style={{ flexShrink: 0 }} />
+                                  <Box component="span" sx={{ display: { xs: "none", lg: "inline" }, whiteSpace: "nowrap" }}>
+                                    Marcar como pago
+                                  </Box>
+                                </NixButton>
+                              </span>
+                            </Tooltip>
+                          )}
                           <IconButton aria-label={`Ações de ${method.label}`} aria-haspopup="menu" aria-expanded={selected?.name === method.name} size="small"
                             onClick={(event) => {
                               event.stopPropagation();
@@ -222,7 +260,7 @@ export default function PaymentMethodsOverview({
                           >
                             <MoreHorizontal size={18} />
                           </IconButton>
-                          <Box sx={{ display: "flex", color: "text.secondary" }} aria-hidden="true"><ChevronRight size={15} /></Box>
+                          <Box sx={{ display: { xs: "none", lg: "flex" }, color: "text.secondary" }} aria-hidden="true"><ChevronRight size={15} /></Box>
                         </Stack>
                       </TableCell>
                     </TableRow>
@@ -232,7 +270,7 @@ export default function PaymentMethodsOverview({
               <TableFooter>
                 <TableRow sx={{ bgcolor: alpha(palette.text.primary, dark ? 0.045 : 0.028), "& .MuiTableCell-root": { fontSize: { xs: 12, md: 14 }, color: "text.primary", fontWeight: 750, borderBottom: 0 } }}>
                   <TableCell component="th" scope="row">Total</TableCell>
-                  <TableCell sx={{ overflowWrap: "anywhere" }}><Box component="span" sx={{ color: accent }}>{formatCurrency(totals.spend)}</Box></TableCell>
+                  <TableCell sx={{ overflowWrap: "anywhere", "&&": { px: { xs: 0.5, md: 2 } } }}><Box component="span" sx={{ color: accent }}>{formatCurrency(totals.spend)}</Box></TableCell>
                   <TableCell sx={mobileHidden}><ShareBar value={totals.spend > 0 ? 1 : 0} color={orbitColors.primary} /></TableCell>
                   <TableCell sx={mobileHidden} align="center">{totals.count}</TableCell>
                   <TableCell />
@@ -257,7 +295,7 @@ export default function PaymentMethodsOverview({
       <Menu anchorEl={actionMenu?.anchor} open={Boolean(actionMenu)} onClose={() => setActionMenu(null)} slotProps={{ list: { "aria-label": "Ações do método" } }}>
         {selectedConfig && <MenuItem onClick={() => menuAction(() => onEdit(selectedConfig))}>Editar método</MenuItem>}
         {selected && <MenuItem onClick={() => menuAction(() => onRemove(selected.name))}>Excluir método</MenuItem>}
-        {selected?.hasUnpaidTransactions && <MenuItem onClick={() => menuAction(() => onPayAll(selected.name))}>Pagar pendências</MenuItem>}
+        {selected?.hasUnpaidTransactions && <MenuItem disabled={payingMethod !== null} onClick={() => menuAction(() => void payMethod(selected.name))}>Pagar pendências</MenuItem>}
       </Menu>
     </>
   );
