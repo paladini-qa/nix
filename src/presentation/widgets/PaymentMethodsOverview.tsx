@@ -169,10 +169,10 @@ export default function PaymentMethodsOverview({
             }}>
               <colgroup>
                 <Box component="col" sx={{ width: { xs: "auto", sm: "30%" } }} />
-                <Box component="col" sx={{ width: { xs: "30%", sm: "18%" } }} />
+                <Box component="col" sx={{ width: { xs: 84, sm: "18%" } }} />
                 <Box component="col" sx={{ display: { xs: "none", sm: "table-column" } }} />
                 <Box component="col" sx={{ width: { sm: 102 }, display: { xs: "none", sm: "table-column" } }} />
-                <Box component="col" sx={{ width: { xs: 100, sm: 104, lg: 204 } }} />
+                <Box component="col" sx={{ width: { xs: 96, sm: 104, lg: 212 } }} />
               </colgroup>
               <TableHead>
                 <TableRow>
@@ -208,16 +208,23 @@ export default function PaymentMethodsOverview({
                             borderRadius: 1, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" },
                           }}
                         >
-                          <PaymentMethodIcon imageUrl={config?.imageUrl} colors={getColors(method.name)} type={config?.type} size={29} borderRadius="6px" iconSize={16} />
+                          <PaymentMethodIcon
+                            imageUrl={config?.imageUrl} colors={getColors(method.name)} type={config?.type}
+                            size={29} borderRadius="6px" iconSize={16}
+                            sx={{ "@media (max-width: 360px)": { display: "none" } }}
+                          />
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography title={method.label} variant="body2" fontWeight={650} noWrap>{method.label}</Typography>
+                            <Typography title={method.label} variant="body2" fontWeight={650} sx={{
+                              display: { xs: "-webkit-box", sm: "block" }, WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
+                              lineHeight: 1.25, whiteSpace: { sm: "nowrap" }, overflow: "hidden", textOverflow: "ellipsis",
+                            }}>{method.label}</Typography>
                             <Typography sx={{ display: { xs: "block", sm: "none" }, color: "text.secondary", fontSize: 10.5 }}>
                               {formatShare.format(method.share)} · {method.expenseCount} {method.expenseCount === 1 ? "despesa" : "despesas"}
                             </Typography>
                           </Box>
                         </ButtonBase>
                       </TableCell>
-                      <TableCell sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: 12, md: 14 }, overflowWrap: "anywhere" }}>{formatCurrency(method.totalExpense)}</TableCell>
+                      <TableCell sx={{ fontVariantNumeric: "tabular-nums", fontSize: { xs: 12, md: 14 }, overflowWrap: "anywhere", "&&": { px: { xs: 0.5, md: 2 } } }}>{formatCurrency(method.totalExpense)}</TableCell>
                       <TableCell sx={mobileHidden}>
                         <ShareBar value={method.share} color={method.color} />
                       </TableCell>
@@ -237,7 +244,7 @@ export default function PaymentMethodsOverview({
                                   aria-busy={payingMethod === method.name}
                                   onClick={() => void payMethod(method.name)}
                                 >
-                                  <CircleCheck size={16} />
+                                  <CircleCheck size={16} style={{ flexShrink: 0 }} />
                                   <Box component="span" sx={{ display: { xs: "none", lg: "inline" }, whiteSpace: "nowrap" }}>
                                     Marcar como pago
                                   </Box>
@@ -263,7 +270,7 @@ export default function PaymentMethodsOverview({
               <TableFooter>
                 <TableRow sx={{ bgcolor: alpha(palette.text.primary, dark ? 0.045 : 0.028), "& .MuiTableCell-root": { fontSize: { xs: 12, md: 14 }, color: "text.primary", fontWeight: 750, borderBottom: 0 } }}>
                   <TableCell component="th" scope="row">Total</TableCell>
-                  <TableCell sx={{ overflowWrap: "anywhere" }}><Box component="span" sx={{ color: accent }}>{formatCurrency(totals.spend)}</Box></TableCell>
+                  <TableCell sx={{ overflowWrap: "anywhere", "&&": { px: { xs: 0.5, md: 2 } } }}><Box component="span" sx={{ color: accent }}>{formatCurrency(totals.spend)}</Box></TableCell>
                   <TableCell sx={mobileHidden}><ShareBar value={totals.spend > 0 ? 1 : 0} color={orbitColors.primary} /></TableCell>
                   <TableCell sx={mobileHidden} align="center">{totals.count}</TableCell>
                   <TableCell />

@@ -551,7 +551,7 @@ export default function TransactionGrid({
           <TableHead>
             <TableRow>
               <TableCell sx={{ ...headerCellSx, width: 48, textAlign: "center" }}>Pago</TableCell>
-              {renderSortableHeader("date", "Data", 86)}
+              {renderSortableHeader("date", "Data", 96)}
               {renderSortableHeader("description", "Descrição")}
               {renderSortableHeader("category", "Categoria", 108)}
               {renderSortableHeader("paymentMethod", "Método", 100)}
