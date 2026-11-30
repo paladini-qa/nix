@@ -447,7 +447,8 @@ Reference index of views mapped with their main components and elements.
   - Summary cards show methods with activity, total expenses, pending expense count and pending expense amount.
   - Donut and bar charts compare spending per method and highlight the largest share.
   - Sortable table shows method images, total spent, share of spending and expense counts. Each row opens the method's transaction details.
-  - Add methods from the header and manage existing methods or mark their pending transactions as paid from row actions.
+  - Add methods from the header, and mark a method’s pending transactions as paid for the selected month directly in its row.
+  - Payment-method details use the Transactions grid, including its compact mobile rows and transaction details dialog.
 
 ### 7. Categories (`currentView: "categories"`)
 - **Component**: `CategoriesView`
