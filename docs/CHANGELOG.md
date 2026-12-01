@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Meu Pluggy** — Stage closed credit-card bills in a review inbox with draft edits, approval, matching, and permanent discard. Add manual, webhook, and scheduled reads.
+  - **Added files** — `supabase/config.toml`, `supabase/functions/pluggy-pilot/{index,normalize}.ts`, `supabase/migrations/20261201165359_pluggy_review_inbox.sql`, `docs/PLUGGY.md`, `src/presentation/hooks/usePluggyImports.ts`, `src/presentation/views/PendingTransactionsView.tsx`, `e2e/audit/pluggy-review.spec.ts`, `tests/pluggy/normalize.test.ts`
+  - **Modified files** — `.env.example`, `docs/{REQUIREMENTS.md,setup.sql}`, `src/infrastructure/database/queryClient.ts`, `src/presentation/layouts/shell/{AppShell,AppViewSwitcher,ProfileModal,Sidebar}.tsx`, `src/presentation/routes.ts`, `src/presentation/views/TransactionsView.tsx`, `src/shared/types/appView.ts`, `vite.config.ts`
+  - **Removed file** — `src/infrastructure/openFinance/pluggyService.ts`
+
 ### Fixed
 
 - **Payment method transactions** — Restore the direct action to mark a method’s pending transactions as paid for the selected month. Use the Transactions grid for payment-method details on desktop and mobile.

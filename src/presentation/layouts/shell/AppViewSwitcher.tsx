@@ -21,6 +21,7 @@ import RecurringEditForm from "@/presentation/forms/RecurringEditForm";
 import TransactionOptionsPanel, { OptionType, ActionType } from "@/presentation/panels/TransactionOptionsPanel";
 const PaymentMethodDetailView = lazy(() => import("@/presentation/views/PaymentMethodDetailView"));
 const TransactionsView = lazy(() => import("@/presentation/views/TransactionsView"));
+const PendingTransactionsView = lazy(() => import("@/presentation/views/PendingTransactionsView"));
 const SplitsView = lazy(() => import("@/presentation/views/SplitsView"));
 const RecurringView = lazy(() => import("@/presentation/views/RecurringView"));
 const NixAIView = lazy(() => import("@/presentation/views/NixAIView"));
@@ -395,6 +396,12 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
               onDateChange={(month, year) => setFilters({ month, year })}
               paymentMethodConfigs={paymentMethodConfigs}
             />
+          </Suspense>
+        );
+      case "pendingTransactions":
+        return (
+          <Suspense fallback={<TransactionsSkeleton />}>
+            <PendingTransactionsView userId={session.user.id} transactions={transactions} />
           </Suspense>
         );
       case "splits":

@@ -3,7 +3,7 @@
 -- =============================================
 -- Execute this script in the Supabase Dashboard SQL Editor
 -- https://supabase.com/dashboard/project/[your-project]/sql
--- After this base script, apply the files in docs/migrations in chronological order.
+-- After this base script, apply docs/migrations and then supabase/migrations in chronological order.
 
 -- =============================================
 -- 1. TABLE: transactions
@@ -705,3 +705,6 @@ $$;
 
 revoke execute on function public.reschedule_installments(jsonb) from public, anon;
 grant execute on function public.reschedule_installments(jsonb) to authenticated;
+
+-- Meu Pluggy review inbox: apply supabase/migrations/20261201165359_pluggy_review_inbox.sql.
+-- Pluggy snapshots stay in pluggy_imports until approval creates or links a transaction.

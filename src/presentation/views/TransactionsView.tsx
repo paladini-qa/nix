@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { VIEW_ROUTES } from "@/presentation/routes";
 import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
@@ -449,6 +451,12 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
           </NixButton>
         )}
       </Box>
+
+      {isMobile && (
+        <NixButton asChild variant="soft" size="lg" style={{ alignSelf: "flex-start" }}>
+          <Link to={VIEW_ROUTES.pendingTransactions}>Transações pendentes</Link>
+        </NixButton>
+      )}
 
       {/* Summary Cards */}
       {isMobile ? (

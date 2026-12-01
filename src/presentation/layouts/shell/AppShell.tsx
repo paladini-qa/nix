@@ -1,10 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Alert, Box, useMediaQuery, useTheme } from "@mui/material";
 import { calculateInvoiceDueDate, getInstallmentAmounts } from "@/domain/usecases/transactionUtils";
 import type { Transaction } from "@/domain/entities";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
 import { useTransactionsQuery } from "@/presentation/hooks/useTransactionsQuery";
+import { pluggyKey, usePluggyCount } from "@/presentation/hooks/usePluggyImports";
 import { useWalletSync } from "@/presentation/hooks/useWalletSync";
 import { useSettings, useNotification } from "@/presentation/contexts";
 import { ROUTE_VIEWS, VIEW_ROUTES } from "@/presentation/routes";
@@ -41,9 +43,11 @@ interface AppShellProps {
 const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const { data: pluggyPendingCount = 0 } = usePluggyCount(session.user.id, !isMobile);
   const { showSuccess } = useNotification();
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const {
     isFormOpen,
@@ -217,7 +221,11 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const { isRefreshing, isPulling, y, onPanStart, onPan, onPanEnd, indicatorOpacity, indicatorScale, indicatorRotation } = usePullToRefresh({
     enabled: !isFormOpen,
     onRefresh: async () => {
-      await refetch();
+      if (currentView === "pendingTransactions") {
+        await queryClient.invalidateQueries({ queryKey: pluggyKey(session.user.id) });
+      } else {
+        await refetch();
+      }
     },
   });
 
@@ -234,6 +242,7 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
       {!isMobile && (
         <Sidebar
           currentView={currentView}
+          pendingCount={pluggyPendingCount}
           onNavigate={handleNavigate}
           onLogout={handleLogout}
           displayName={displayName}

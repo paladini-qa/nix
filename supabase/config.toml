@@ -1,0 +1,4 @@
+project_id = "nix"
+
+[functions.pluggy-pilot]
+verify_jwt = false

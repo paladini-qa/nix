@@ -1,4 +1,4 @@
-import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { QueryClient, defaultShouldDehydrateQuery, onlineManager } from "@tanstack/react-query";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createIDBPersister } from "@/infrastructure/database/idbPersister";
 
@@ -36,6 +36,7 @@ const persister = createIDBPersister();
 persistQueryClient({
   queryClient,
   persister,
+  dehydrateOptions: { shouldDehydrateQuery: (query) => query.meta?.persist !== false && defaultShouldDehydrateQuery(query) },
   buster: "account-scoped-queries",
   // Invalida o cache persistido se tiver mais de 24h
   maxAge: 1000 * 60 * 60 * 24,
