@@ -7,6 +7,7 @@ import type { AppCurrentView } from "@/shared/types/appView";
 export const VIEW_ROUTES: Record<AppCurrentView, string> = {
   dashboard: "/dashboard",
   transactions: "/transactions",
+  pendingTransactions: "/pending-transactions",
   splits: "/splits",
   recurring: "/recurring",
   nixai: "/nixai",

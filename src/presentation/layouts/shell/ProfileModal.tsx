@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { VIEW_ROUTES } from "@/presentation/routes";
 import React, { useState, useEffect } from "react";
 import { useConfirmDialog, usePrivacy } from "@/presentation/contexts";
 import { useSettings } from "@/presentation/contexts";
@@ -30,6 +32,7 @@ import {
   Visibility as VisibilityIcon,
   VisibilityOff as VisibilityOffIcon,
   SystemUpdate as SystemUpdateIcon,
+  AccountBalanceOutlined as BankIcon,
 } from "@mui/icons-material";
 import { supabase } from "@/infrastructure/database/supabaseClient";
 import { refreshWebVersion } from "@/infrastructure/web/appUpdate";
@@ -305,6 +308,18 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose, onLogout }) 
               </Button>
             </Box>
             <ThemeSwitch value={themePreference} onChange={setThemePreference} />
+          </Box>
+
+          <Box sx={sectionSx}>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                <BankIcon fontSize="small" color="primary" />
+                <Typography variant="subtitle1" fontWeight={600}>Conexões bancárias</Typography>
+              </Box>
+              <NixButton size="sm" variant="soft" asChild>
+                <Link to={VIEW_ROUTES.pendingTransactions + "?conexao=1"} onClick={onClose}>Gerenciar</Link>
+              </NixButton>
+            </Box>
           </Box>
 
           <Box sx={sectionSx}>

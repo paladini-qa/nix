@@ -283,7 +283,6 @@ src/
 ├── infrastructure/                  # External systems and drivers
 │   ├── database/                    # Supabase integration, TanStack Query client
 │   ├── ai/                          # Gemini AI integration, auto-categorization service
-│   ├── openFinance/                 # Pluggy API Open Finance integrations
 │   ├── export/                      # PDF exports, file import parsers
 │   └── native/                      # Capacitor configurations
 │
@@ -644,3 +643,13 @@ Comprehensive regression scenarios for installment groups, recurrence plans, sha
 
 **Maintained by**: Nix Team  
 **Version**: 2.3
+
+### Meu Pluggy — revisão de transações
+
+O piloto pessoal vincula um cartão em reais a um método de pagamento do Nix em **Perfil → Conexões bancárias**. A primeira busca importa a fatura fechada mais recente. As próximas incluem novas faturas fechadas. Pagamentos de fatura identificados pela Pluggy ficam fora da importação.
+
+Em **Transações pendentes**, a pessoa pode editar e salvar um rascunho, aprovar com pagamento pendente, vincular a um lançamento existente ou descartar. O descarte permanece nas próximas buscas. Importações aguardando revisão ficam fora da lista de transações, dos saldos e dos gráficos.
+
+**Buscar agora** lê os dados disponíveis na Pluggy. O Meu Pluggy atualiza a conexão aproximadamente a cada 24 horas. Uma notificação assinada permite a busca automática após a atualização. A execução diária do Supabase pode servir de contingência.
+
+Ver [configuração do piloto](PLUGGY.md).

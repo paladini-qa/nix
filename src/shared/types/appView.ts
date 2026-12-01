@@ -5,6 +5,7 @@
 export type AppCurrentView =
   | "dashboard"
   | "transactions"
+  | "pendingTransactions"
   | "splits"
   | "recurring"
   | "nixai"
