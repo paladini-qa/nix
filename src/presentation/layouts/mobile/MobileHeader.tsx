@@ -3,6 +3,7 @@ import { Eye, EyeOff, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import NixLogo from "@/presentation/components/ui/NixLogo";
 import DateFilter from "@/presentation/components/ui/DateFilter";
+import RefreshDataButton from "@/presentation/components/ui/RefreshDataButton";
 import { usePrivacy, useSettings } from "@/presentation/contexts";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
 
@@ -10,9 +11,11 @@ interface MobileHeaderProps {
   isDashboard: boolean;
   onOpenProfile: () => void;
   onOpenSearch: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
 }
 
-export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch }: MobileHeaderProps) {
+export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch, onRefresh, refreshing }: MobileHeaderProps) {
   const { t } = useTranslation();
   const { displayName } = useSettings();
   const { isPrivacyMode, togglePrivacyMode } = usePrivacy();
@@ -66,6 +69,7 @@ export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch 
         />
 
         <Box sx={{ display: "flex" }}>
+          <RefreshDataButton onRefresh={onRefresh} refreshing={refreshing} sx={{ width: 44, height: 44 }} />
           <IconButton color={isPrivacyMode ? "primary" : "default"} onClick={togglePrivacyMode} aria-label={privacyLabel} sx={{ width: 44, height: 44 }}>
             {isPrivacyMode ? <EyeOff size={19} /> : <Eye size={19} />}
           </IconButton>
