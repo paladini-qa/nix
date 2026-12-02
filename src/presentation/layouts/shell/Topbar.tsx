@@ -16,16 +16,19 @@ import {
 import { useSettings } from "@/presentation/contexts";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
 import DateFilter from "@/presentation/components/ui/DateFilter";
+import RefreshDataButton from "@/presentation/components/ui/RefreshDataButton";
 import { AdvancedFiltersButton } from "@/presentation/panels/AdvancedFilters";
 import { AppCurrentView } from "@/shared/types/appView";
 
 interface TopbarProps {
   onOpenSearch: () => void;
   onOpenNewTransaction: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
   currentView?: AppCurrentView;
 }
 
-const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, currentView }) => {
+const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, onRefresh, refreshing, currentView }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   const { setThemePreference } = useSettings();
@@ -87,14 +90,29 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, cur
     setThemePreference(next);
   };
 
+  const actionButtonSx = {
+    width: 38,
+    height: 38,
+    flexShrink: 0,
+    borderRadius: "10px",
+    bgcolor: isDark ? alpha("#fff", 0.06) : alpha("#000", 0.04),
+    color: "text.secondary",
+    "&:hover": {
+      bgcolor: isDark ? alpha("#fff", 0.1) : alpha("#000", 0.07),
+      color: "text.primary",
+      transform: "none",
+    },
+  };
+
   return (
     <Box
+      component="header"
       sx={{
         height: 60,
-        px: "28px",
+        px: { md: 2, lg: "28px" },
         display: "flex",
         alignItems: "center",
-        gap: "14px",
+        gap: { md: 1, lg: "14px" },
         bgcolor: "background.paper",
         borderBottom: `1px solid ${theme.palette.divider}`,
         position: "sticky",
@@ -108,6 +126,7 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, cur
         onClick={onOpenSearch}
         sx={{
           flex: 1,
+          minWidth: 38,
           maxWidth: 480,
           display: "flex",
           alignItems: "center",
@@ -123,12 +142,12 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, cur
         }}
       >
         <SearchIcon sx={{ fontSize: 16, color: "text.disabled", flexShrink: 0 }} />
-        <Typography sx={{ fontSize: 13.5, color: "text.disabled", userSelect: "none" }}>
+        <Typography noWrap sx={{ fontSize: 13.5, color: "text.disabled", userSelect: "none" }}>
           Buscar transações e categorias…
         </Typography>
       </Box>
 
-      <Box sx={{ flex: 1 }} />
+      <Box sx={{ display: { md: "none", lg: "block" }, flex: 1 }} />
 
       {/* Date filter */}
       <DateFilter
@@ -148,22 +167,13 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, cur
         />
       )}
 
+      <RefreshDataButton onRefresh={onRefresh} refreshing={refreshing} sx={actionButtonSx} />
+
       {/* Theme toggle */}
       <IconButton
         onClick={handleThemeToggle}
         title={isDark ? "Tema escuro. Alterar para claro" : "Tema claro. Alterar para escuro"}
-        sx={{
-          width: 38,
-          height: 38,
-          borderRadius: "10px",
-          bgcolor: isDark ? alpha("#fff", 0.06) : alpha("#000", 0.04),
-          color: "text.secondary",
-          "&:hover": {
-            bgcolor: isDark ? alpha("#fff", 0.1) : alpha("#000", 0.07),
-            color: "text.primary",
-            transform: "none",
-          },
-        }}
+        sx={actionButtonSx}
       >
         {isDark ? <MoonIcon sx={{ fontSize: 17 }} /> : <SunIcon sx={{ fontSize: 17 }} />}
       </IconButton>

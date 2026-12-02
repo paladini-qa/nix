@@ -44,7 +44,7 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { data: pluggyPendingCount = 0 } = usePluggyCount(session.user.id, !isMobile);
-  const { showSuccess } = useNotification();
+  const { showSuccess, showError, showWarning } = useNotification();
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -217,9 +217,10 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
   useWalletSync(handleWalletTransaction);
 
   const { isOnline, pendingCount } = useNetworkStatus(session.user.id);
+  const [isReloadingData, setIsReloadingData] = React.useState(false);
 
   const { isRefreshing, isPulling, y, onPanStart, onPan, onPanEnd, indicatorOpacity, indicatorScale, indicatorRotation } = usePullToRefresh({
-    enabled: !isFormOpen,
+    enabled: !isFormOpen && !isReloadingData,
     onRefresh: async () => {
       if (currentView === "pendingTransactions") {
         await queryClient.invalidateQueries({ queryKey: pluggyKey(session.user.id) });
@@ -228,6 +229,34 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
       }
     },
   });
+
+  const handleRefreshData = async () => {
+    if (isReloadingData || isRefreshing) return;
+    if (!isOnline) {
+      showWarning("Conecte-se à internet para recarregar os dados.");
+      return;
+    }
+
+    setIsReloadingData(true);
+    try {
+      const options = { cancelRefetch: false, throwOnError: true };
+      const results = await Promise.allSettled([
+        refetch(options),
+        queryClient.invalidateQueries({
+          queryKey: pluggyKey(session.user.id),
+          predicate: ({ queryKey }) => queryKey[2] === "count" || queryKey[2] === "imports",
+        }, options),
+      ]);
+
+      if (results.some((result) => result.status === "rejected")) {
+        showError("Não foi possível recarregar todos os dados. Tente novamente.");
+      } else {
+        showSuccess("Dados atualizados.");
+      }
+    } finally {
+      setIsReloadingData(false);
+    }
+  };
 
   const transactionLoadError = isError && (
     <Alert severity="error" sx={{ mx: { xs: 0, md: 3.5 }, mt: 2 }}
@@ -258,6 +287,8 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
             currentView={currentView}
             onOpenSearch={() => setIsSearchOpen(true)}
             onOpenNewTransaction={handleOpenNewTransaction}
+            onRefresh={() => void handleRefreshData()}
+            refreshing={isReloadingData}
           />
           <Box
             component="main"
@@ -297,6 +328,8 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
             isDashboard={currentView === "dashboard"}
             onOpenProfile={() => setIsProfileModalOpen(true)}
             onOpenSearch={() => setIsSearchOpen(true)}
+            onRefresh={() => void handleRefreshData()}
+            refreshing={isReloadingData || isRefreshing}
           />
           <OfflineBanner isOnline={isOnline} pendingCount={pendingCount} />
           <Box

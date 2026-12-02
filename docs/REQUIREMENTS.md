@@ -33,6 +33,7 @@ Nix Finance is a modern personal finance management application with intelligent
 - **Manual form**: The drawer scrolls independently and accepts a comma or period for decimal amounts. It formats valid amounts to two decimal places when the field loses focus. Recurrence and installment controls are always visible under Advanced Options. Existing notes and friend links are preserved when editing.
 - **Advanced Filters**: Filter by date, type, category, and payment method
 - **Global Search**: Quick command-palette search using `Ctrl+K` / `Cmd+K`
+- **Recarregar dados**: The desktop and mobile headers refresh the transactions and review-inbox data while keeping the current screen and filters.
 - **Views**: Table listings and swipeable cards
 - **Exporting**: Export transactions to PDF and Excel/CSV formats
 

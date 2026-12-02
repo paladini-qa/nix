@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Data refresh** — Add a reload button to the desktop and mobile headers for transactions and the review inbox. Preserve the current route and filters, and show the refresh result.
+  - **Added files** — `src/presentation/components/ui/RefreshDataButton.tsx`, `e2e/audit/topbar-refresh.spec.ts`
+  - **Modified files** — `src/presentation/layouts/shell/{AppShell,Topbar}.tsx`, `src/presentation/layouts/mobile/MobileHeader.tsx`, `docs/REQUIREMENTS.md`
+
 - **Meu Pluggy** — Stage closed credit-card bills in a review inbox with draft edits, approval, matching, and permanent discard. Add manual, webhook, and scheduled reads.
   - **Added files** — `supabase/config.toml`, `supabase/functions/pluggy-pilot/{index,normalize}.ts`, `supabase/migrations/20261201165359_pluggy_review_inbox.sql`, `docs/PLUGGY.md`, `src/presentation/hooks/usePluggyImports.ts`, `src/presentation/views/PendingTransactionsView.tsx`, `e2e/audit/pluggy-review.spec.ts`, `tests/pluggy/normalize.test.ts`
   - **Modified files** — `.env.example`, `docs/{REQUIREMENTS.md,setup.sql}`, `src/infrastructure/database/queryClient.ts`, `src/presentation/layouts/shell/{AppShell,AppViewSwitcher,ProfileModal,Sidebar}.tsx`, `src/presentation/routes.ts`, `src/presentation/views/TransactionsView.tsx`, `src/shared/types/appView.ts`, `vite.config.ts`
