@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { DEFAULT_PAYMENT_METHOD_CONFIGS } from "../../src/shared/constants";
+import { BREAKPOINTS } from "../../src/shared/constants/layout";
 
 test("recarrega dados da barra superior e preserva a tela e os filtros", async ({ page }) => {
   const user = { id: "707781c6-9ac3-449a-a818-f7e46b4c1804", email: "audit@example.test", user_metadata: {} };
@@ -66,7 +67,7 @@ test("recarrega dados da barra superior e preserva a tela e os filtros", async (
   await expect(page.getByText("Dados atualizados.")).toBeVisible();
   await expect(refresh).toBeEnabled();
 
-  await page.setViewportSize({ width: 900, height: 800 });
+  await page.setViewportSize({ width: BREAKPOINTS.md, height: 800 });
   await expect(refresh).toBeInViewport({ ratio: 1 });
   await expect(header.getByRole("button", { name: "Nova", exact: true })).toBeInViewport({ ratio: 1 });
 
