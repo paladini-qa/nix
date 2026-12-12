@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { isoDay, stageCardTransaction, verifyPluggySignature } from "../../supabase/functions/pluggy-pilot/normalize";
+import { isoDay, stageCardTransaction, verifyPluggySignature } from "../../../supabase/functions/pluggy-pilot/normalize";
 
 const mapping = { user_id: "owner", account_id: "card", payment_method: "Cartão" };
 const bills = new Map([["closed", "2026-12-05"]]);

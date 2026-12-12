@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Native Android preview** — Add an independent Kotlin and Jetpack Compose application with Supabase login, isolated demo, monthly totals, invoice and recurrence handling, search, filters and simple transaction editing.
+  - **Added files** — `mobile/{settings.gradle,gradle.properties,gradlew,gradlew.bat,gradle/wrapper/gradle-wrapper.{jar,properties}}`, `mobile/app/build.gradle`, `mobile/app/src/main/AndroidManifest.xml`, `mobile/app/src/main/java/com/nix/finance/{MainActivity,Dashboard,Editor,FinanceModel,Ledger,Wire,Supabase}.kt`, `mobile/app/src/main/res/xml/data_extraction_rules.xml`, `mobile/app/src/main/res/mipmap-*/ic_launcher*`, `mobile/app/src/test/java/com/nix/finance/{LedgerTest,DashboardTest,SupabaseTest}.kt`
+
+### Changed
+
+- **Web and Android builds** — Move the React application and legacy Capacitor project under `web/`. Keep Supabase and shared documentation at the repository root. Build and test each client from its own directory.
+  - **Moved into web/** — `src/`, `public/`, `android/`, `tests/`, `e2e/`, `scripts/`, `.env.example`, `index.html`, `nginx.conf`, `package.json`, `package-lock.json`, `tsconfig.json`, `{capacitor,playwright,playwright.audit,vite,vitest}.config.ts`
+  - **Modified files** — `.gitattributes`, `.gitignore`, `.github/workflows/{deploy-pages,build-apk}.yml`, `web/tests/pluggy/normalize.test.ts`, `README.md`, `docs/{DESIGN_SYSTEM,REQUIREMENTS,CHANGELOG}.md`
+
+### Added
+
 - **Data refresh** — Add a reload button to the desktop and mobile headers for transactions and the review inbox. Preserve the current route and filters, and show the refresh result.
   - **Added files** — `src/presentation/components/ui/RefreshDataButton.tsx`, `e2e/audit/topbar-refresh.spec.ts`
   - **Modified files** — `src/presentation/layouts/shell/{AppShell,Topbar}.tsx`, `src/presentation/layouts/mobile/MobileHeader.tsx`, `docs/REQUIREMENTS.md`

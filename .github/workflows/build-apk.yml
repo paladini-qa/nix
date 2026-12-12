@@ -1,90 +1,69 @@
 name: Build Android APK
 
 on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-apk.yml'
   push:
     branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-36 build-tools;35.0.0"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test native Android
+        working-directory: mobile
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PLUGGY_CLIENT_ID: ${{ secrets.PLUGGY_CLIENT_ID }}
-          PLUGGY_CLIENT_SECRET: ${{ secrets.PLUGGY_CLIENT_SECRET }}
-        run: BUILD_TARGET=mobile npm run build
-
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      - name: Make gradlew executable
-        run: chmod +x android/gradlew
-
-      - name: Resolve version
-        id: ver
         run: |
-          COUNT=$(git rev-list --count HEAD)
-          NAME="1.0.${COUNT}"
-          TAG="v${NAME}"
-          echo "name=${NAME}"              >> $GITHUB_OUTPUT
-          echo "tag=${TAG}"               >> $GITHUB_OUTPUT
-          echo "apk=nix-${TAG}-debug.apk" >> $GITHUB_OUTPUT
+          export NIX_VERSION_CODE=$(git rev-list --count HEAD)
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "nix-v2.0.${NIX_VERSION_CODE}-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nix-android-debug
+          path: mobile/nix-*-debug.apk
+          if-no-files-found: error
 
-      - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug
-
-      - name: Rename APK
-        run: |
-          mv android/app/build/outputs/apk/debug/app-debug.apk \
-             android/app/build/outputs/apk/debug/${{ steps.ver.outputs.apk }}
-
-      - name: Publish GitHub Release
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: nix-android-debug
+      - name: Publish Android preview
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.ver.outputs.tag }}"
-          APK="android/app/build/outputs/apk/debug/${{ steps.ver.outputs.apk }}"
-          SHORT_SHA=$(git rev-parse --short HEAD)
-
-          # Remove release/tag existente para permitir re-runs do workflow
-          gh release delete "$TAG" --yes 2>/dev/null || true
-          git push origin ":refs/tags/$TAG"   2>/dev/null || true
-
-          gh release create "$TAG" \
-            --title "Nix $TAG" \
-            --notes "$(printf 'Debug build\n\n**Commit:** %s\n**Branch:** %s\n**Build:** #%s' \
-              "$SHORT_SHA" "${{ github.ref_name }}" "${{ github.run_number }}")" \
-            "$APK"
+          TAG="v2.0.$(git rev-list --count HEAD)"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "nix-$TAG-debug.apk" --target "$GITHUB_SHA" --prerelease \
+              --title "Nix Android $TAG" --notes "Prévia nativa para Android em Kotlin e Jetpack Compose."
+          fi

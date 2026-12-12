@@ -27,9 +27,9 @@ skills
 .antigravitycli/
 
 # Playwright
-/e2e/.auth/
-/playwright-report/
-/test-results/
+/web/e2e/.auth/
+/web/playwright-report/
+/web/test-results/
 *.suo
 *.ntvs*
 *.njsproj
@@ -40,26 +40,33 @@ skills
 .env.*.local
 
 # Capacitor - Android build files
-android/app/build/
-android/.gradle/
-android/build/
-android/captures/
-android/.externalNativeBuild/
-android/.cxx/
-android/local.properties
+web/android/app/build/
+web/android/.gradle/
+web/android/build/
+web/android/captures/
+web/android/.externalNativeBuild/
+web/android/.cxx/
+web/android/local.properties
 *.apk
 *.aab
 
 # Capacitor - iOS build files
-ios/App/App.xcworkspace/xcuserdata/
-ios/App/App.xcodeproj/xcuserdata/
-ios/App/Pods/
-ios/DerivedData/
+web/ios/App/App.xcworkspace/xcuserdata/
+web/ios/App/App.xcodeproj/xcuserdata/
+web/ios/App/Pods/
+web/ios/DerivedData/
 *.ipa
 *.dSYM.zip
 *.dSYM
 
 # Capacitor web assets (regenerated on sync)
-android/app/src/main/assets/public/
-ios/App/App/public/
+web/android/app/src/main/assets/public/
+web/ios/App/App/public/
 *.zip
+mobile/.gradle/
+mobile/.kotlin/
+mobile/local.properties
+mobile/**/build/
+mobile/build/
+mobile/**/*.jks
+mobile/**/*.keystore
