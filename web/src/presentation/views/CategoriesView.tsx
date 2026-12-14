@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack,
-  Tab, TableCell, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  Tab, TableCell, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, alpha,
 } from "@mui/material";
 import { ArrowBack, Category, MoreVert } from "@mui/icons-material";
 import type { PaymentMethodConfig, Transaction, TransactionType } from "@/domain/entities";
@@ -125,7 +125,24 @@ export default function CategoriesView({
     <Box sx={overviewPageStyles}>
       <OverviewHeader title="Categorias" description="Receitas e despesas por categoria"
         actionLabel="Nova categoria" onAdd={() => { setAddType(categoryType); setIsAdding(true); }} />
-      <Tabs value={categoryType} onChange={(_, type: TransactionType) => setCategoryType(type)} aria-label="Tipo de categoria">
+      <Tabs
+        value={categoryType} onChange={(_, type: TransactionType) => setCategoryType(type)} aria-label="Tipo de categoria"
+        sx={({ palette }) => ({
+          minHeight: 0, pb: 1, borderBottom: 1, borderColor: "divider",
+          "& .MuiTabs-indicator": { display: "none" },
+          "& .MuiTabs-list": { gap: 0.75 },
+          "& .MuiTab-root": {
+            minHeight: 44, minWidth: 0, px: 2, py: 0.75,
+            textTransform: "none", fontWeight: 600, borderRadius: "var(--radius-input)",
+            border: "1px solid transparent",
+            "&.Mui-selected": {
+              borderColor: alpha(palette.primary.main, 0.42),
+              bgcolor: alpha(palette.primary.main, palette.mode === "dark" ? 0.23 : 0.09),
+              color: palette.mode === "dark" ? palette.primary.light : palette.primary.dark,
+            },
+          },
+        })}
+      >
         <Tab value="expense" label="Despesas" />
         <Tab value="income" label="Receitas" />
       </Tabs>

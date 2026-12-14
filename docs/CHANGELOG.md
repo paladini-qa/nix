@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Orbit interface** — Adapt the mobile dashboard and desktop categories prototypes from Stitch. Reuse the same page headings, solid panels, financial metrics, chart containers, navigation states and control radii across web screens.
   - **Added files** — `web/src/shared/theme/surfaces.ts`, `web/src/presentation/components/ui/PageHeader.tsx`
-  - **Modified files** — `docs/DESIGN_SYSTEM.md`, `web/src/shared/theme/{colors,index}.ts`, `web/src/styles/{index,radix-theme}.css`, `web/src/presentation/layouts/{shell/{Sidebar,Topbar},mobile/MobileNavigation}.tsx`, `web/src/presentation/views/{DashboardMainSection,FiscalReportView,InvestmentsView,PaymentMethodsView,SubscriptionsView,TransactionsView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverview,FinancialOverviewTable,MobileDashboardOverview,RecentTransactionsWidget,SummaryCards}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`
+  - **Modified files** — `docs/DESIGN_SYSTEM.md`, `web/src/shared/theme/{colors,index}.ts`, `web/src/styles/{index,radix-theme}.css`, `web/src/presentation/layouts/{shell/{Sidebar,Topbar},mobile/MobileNavigation}.tsx`, `web/src/presentation/views/{CategoriesView,DashboardMainSection,FiscalReportView,InvestmentsView,PaymentMethodsView,SubscriptionsView,TransactionsView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverview,FinancialOverviewTable,MobileDashboardOverview,RecentTransactionsWidget,SummaryCards}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`
 
 ### Changed
 
