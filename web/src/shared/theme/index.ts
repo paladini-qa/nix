@@ -5,6 +5,8 @@ import { radius as r, spacing } from "@/shared/theme/spacing";
 // ─── Radius ──────────────────────────────────────────────────────────────────
 const BR  = r.xl;  // 16 — default
 const BRS = r.md;  // 10 — small
+const controlRadius = "var(--radius-input)";
+const panelRadius = "var(--radius-card)";
 
 // ─── MUI Component Overrides (shared between themes) ─────────────────────────
 const baseComponents: ThemeOptions["components"] = {
@@ -13,10 +15,11 @@ const baseComponents: ThemeOptions["components"] = {
       ":root": {
         "--nix-orbit-primary": orbitColors.primary,
         "--nix-orbit-lavender": orbitColors.lavender,
+        "--nix-focus-ring": orbitColors.primary,
       },
       body: { scrollBehavior: "smooth" },
       "*:focus-visible": {
-        outline: `2px solid ${alpha(colors.primary, 0.5)}`,
+        outline: "2px solid var(--nix-focus-ring)",
         outlineOffset: "2px",
         borderRadius: "4px",
       },
@@ -24,7 +27,7 @@ const baseComponents: ThemeOptions["components"] = {
       "input, textarea, select": {
         "&:focus": { outline: "none" },
         "&:focus-visible": {
-          outline: `2px solid ${alpha(colors.primary, 0.5)}`,
+          outline: "2px solid var(--nix-focus-ring)",
           outlineOffset: "2px",
         },
       },
@@ -35,7 +38,7 @@ const baseComponents: ThemeOptions["components"] = {
       root: {
         textTransform: "none",
         fontWeight: 600,
-        borderRadius: BR,
+        borderRadius: controlRadius,
         paddingLeft: 20,
         paddingRight: 20,
         paddingTop: 10,
@@ -61,7 +64,7 @@ const baseComponents: ThemeOptions["components"] = {
   MuiIconButton: {
     styleOverrides: {
       root: {
-        borderRadius: BR,
+        borderRadius: controlRadius,
         transition: "all 0.2s ease-in-out",
         "&:hover": { transform: "translateY(-1px)" },
       },
@@ -69,12 +72,12 @@ const baseComponents: ThemeOptions["components"] = {
   },
   MuiCard: {
     styleOverrides: {
-      root: { borderRadius: BR, transition: "all 0.25s ease-in-out" },
+      root: { borderRadius: panelRadius, transition: "all 0.25s ease-in-out" },
     },
   },
   MuiPaper: {
     styleOverrides: {
-      root: { borderRadius: BR },
+      root: { borderRadius: panelRadius },
     },
   },
   MuiFab: {
@@ -95,7 +98,7 @@ const baseComponents: ThemeOptions["components"] = {
   },
   MuiChip: {
     styleOverrides: {
-      root: { borderRadius: BR, fontWeight: 600 },
+      root: { borderRadius: controlRadius, fontWeight: 600 },
     },
   },
   MuiDialog: {
@@ -109,7 +112,7 @@ const baseComponents: ThemeOptions["components"] = {
       paper: ({ theme, ownerState }) => {
         const dark = theme.palette.mode === "dark";
         return {
-          borderRadius: ownerState.fullScreen ? 0 : r.dialog,
+          borderRadius: ownerState.fullScreen ? 0 : panelRadius,
           border: ownerState.fullScreen ? 0 : `1px solid ${theme.palette.divider}`,
           backgroundColor: theme.palette.background.paper,
           backgroundImage: "none",
@@ -169,7 +172,7 @@ const baseComponents: ThemeOptions["components"] = {
     styleOverrides: {
       root: {
         "& .MuiOutlinedInput-root": {
-          borderRadius: BR,
+          borderRadius: controlRadius,
           transition: "all 0.2s ease-in-out",
           "&:hover": { boxShadow: `0 2px 8px -2px ${alpha(colors.primary, 0.2)}` },
           "&.Mui-focused": { boxShadow: `0 4px 12px -2px ${alpha(colors.primary, 0.25)}` },
@@ -180,7 +183,7 @@ const baseComponents: ThemeOptions["components"] = {
   MuiOutlinedInput: {
     styleOverrides: {
       root: {
-        borderRadius: BR,
+        borderRadius: controlRadius,
         "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
           borderColor: colors.primary,
           borderWidth: 2,
@@ -193,9 +196,9 @@ const baseComponents: ThemeOptions["components"] = {
       input: { "&:focus": { outline: "none" } },
     },
   },
-  MuiFilledInput:   { styleOverrides: { root: { borderRadius: BR } } },
-  MuiSelect:        { styleOverrides: { root: { borderRadius: BR } } },
-  MuiInputBase:     { styleOverrides: { root: { borderRadius: BR }, input: { "&:focus": { outline: "none" } } } },
+  MuiFilledInput:   { styleOverrides: { root: { borderRadius: controlRadius } } },
+  MuiSelect:        { styleOverrides: { root: { borderRadius: controlRadius } } },
+  MuiInputBase:     { styleOverrides: { root: { borderRadius: controlRadius }, input: { "&:focus": { outline: "none" } } } },
   MuiAutocomplete:  { styleOverrides: { paper: { borderRadius: BR }, inputRoot: { borderRadius: BR } } },
   MuiMenu: {
     styleOverrides: {
@@ -293,7 +296,7 @@ export const darkTheme = createTheme({
     mode: "dark",
     primary: {
       main:         colors.primary,
-      light:        alpha(colors.primary, 0.7),
+      light:        orbitColors.lavender,
       dark:         "#7c3aed",
       contrastText: "#ffffff",
     },

@@ -10,6 +10,7 @@ import type { FinancialSummary, PaymentMethodConfig, Transaction } from "@/domai
 import { generateRecurringTransactions } from "@/domain/usecases/recurringUtils";
 import { getEffectiveReportDate } from "@/domain/usecases/transactionUtils";
 import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
+import { panelSx, sectionTitleSx } from "@/shared/theme/surfaces";
 import { VIEW_ROUTES } from "@/presentation/routes";
 
 const MOBILE_SHORTCUTS = [
@@ -38,11 +39,7 @@ interface MobileDashboardOverviewProps {
 
 function OverviewCard({ children }: { children: ReactNode }) {
   return (
-    <Paper component="section" elevation={0} sx={(theme) => ({
-      p: 2, border: "1px solid", borderColor: "divider", borderRadius: "20px",
-      bgcolor: "background.paper",
-      boxShadow: `0 4px 18px ${alpha(theme.palette.text.primary, 0.045)}`,
-    })}>
+    <Paper component="section" elevation={0} sx={{ ...panelSx, p: 2 }}>
       {children}
     </Paper>
   );
@@ -52,7 +49,7 @@ export function MobileDashboardShortcuts() {
   const { t } = useTranslation();
   return (
     <OverviewCard>
-      <Typography id="mobile-dashboard-shortcuts" component="h2" fontSize={15} fontWeight={750} mb={1}>Atalhos</Typography>
+      <Typography id="mobile-dashboard-shortcuts" component="h2" sx={{ ...sectionTitleSx, mb: 1 }}>Atalhos</Typography>
       <Box
         role="region"
         aria-labelledby="mobile-dashboard-shortcuts"
@@ -86,15 +83,16 @@ export function MobileDashboardShortcuts() {
   );
 }
 
-function Amount({ value, isPrivate, color }: {
+function Amount({ value, isPrivate, color, size = 23 }: {
   value: number;
   isPrivate: boolean;
   color: string;
+  size?: number;
 }) {
   const parts = isPrivate ? [] : amountFormatter.formatToParts(value);
   return (
     <Typography component="span" sx={{
-      display: "block", color, fontSize: 23, lineHeight: 1.14, fontWeight: 750,
+      display: "block", color, fontSize: size, lineHeight: 1.14, fontWeight: 750,
       letterSpacing: "-0.035em", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere",
     }}>
       {isPrivate ? <><Box component="span" aria-hidden="true">••••••</Box><Box component="span" sx={visuallyHidden}>Valor oculto</Box></> : parts.map(({ type, value: part }, index) => {
@@ -132,6 +130,8 @@ export default function MobileDashboardOverview({
 
   const monthName = monthFormatter.format(new Date(selectedYear, selectedMonth, 1));
   const hideAmount = (value: number) => isPrivate ? "Valor oculto" : amountFormatter.format(value);
+  const movements = summary.totalIncome + summary.totalExpense;
+  const incomeShare = movements > 0 ? (summary.totalIncome / movements) * 100 : 0;
 
   return (
     <Stack spacing={1.5}>
@@ -139,12 +139,19 @@ export default function MobileDashboardOverview({
         <Typography component="h2" fontSize={15} fontWeight={750} mb={1}>
           {hasDateRange ? "Fluxo do período" : `Fluxo de ${monthName}`}
         </Typography>
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1 }}>
+        <Typography variant="body2" color="text.secondary">Saldo do fluxo</Typography>
+        <Amount value={summary.balance} isPrivate={isPrivate} color="text.primary" size={32} />
+        {!isPrivate && movements > 0 && (
+          <Box aria-hidden sx={{ display: "flex", height: 6, my: 1.5, borderRadius: "999px", overflow: "hidden", bgcolor: expenseColor }}>
+            <Box sx={{ width: `${incomeShare}%`, bgcolor: incomeColor }} />
+          </Box>
+        )}
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1, mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
           {[
             { label: "Entradas", value: summary.totalIncome, color: incomeColor, icon: <ArrowDownLeft size={15} /> },
             { label: "Saídas", value: summary.totalExpense, color: expenseColor, icon: <ArrowUpRight size={15} /> },
           ].map(({ label, value, color, icon }) => (
-            <Box key={label} sx={{ bgcolor: "action.hover", p: 1.25, borderRadius: "14px", minWidth: 0 }}>
+            <Box key={label} sx={{ minWidth: 0, "&:last-of-type": { borderLeft: 1, borderColor: "divider", pl: 1.5 } }}>
               <Stack direction="row" gap={0.5} alignItems="center" color="text.secondary" mb={0.5}>
                 {icon}<Typography variant="body2" fontWeight={600}>{label}</Typography>
               </Stack>
@@ -152,15 +159,12 @@ export default function MobileDashboardOverview({
             </Box>
           ))}
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Saldo do fluxo: <Box component="strong" sx={{ color: isPrivate ? "text.primary" : summary.balance < 0 ? expenseColor : incomeColor }}>{hideAmount(summary.balance)}</Box>
-        </Typography>
       </OverviewCard>
 
       <MobileDashboardShortcuts />
 
       <OverviewCard>
-        <Typography component="h2" fontSize={15} fontWeight={750}>Próximos 30 dias</Typography>
+        <Typography component="h2" sx={sectionTitleSx}>Próximos 30 dias</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, mb: 0.75 }}>Compromissos pendentes</Typography>
         {upcoming.length > 0 ? (
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>

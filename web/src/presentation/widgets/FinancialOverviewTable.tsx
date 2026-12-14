@@ -3,6 +3,7 @@ import {
   Box, ButtonBase, Paper, Stack, Table, TableBody, TableCell, TableHead,
   TablePagination, TableRow, TableSortLabel, Typography, alpha, useTheme,
 } from "@mui/material";
+import { sectionTitleSx } from "@/shared/theme/surfaces";
 import { orbitColors } from "@/shared/theme/colors";
 import { overviewPanelStyles } from "./FinancialOverview";
 
@@ -59,7 +60,7 @@ export function OverviewTable<Row>({
           {icon}
         </Box>
         <Box>
-          <Typography id={heading} component="h2" fontSize={17} fontWeight={750}>{title}</Typography>
+          <Typography id={heading} component="h2" sx={sectionTitleSx}>{title}</Typography>
           <Typography variant="body2" color="text.secondary">{description}</Typography>
         </Box>
       </Stack>

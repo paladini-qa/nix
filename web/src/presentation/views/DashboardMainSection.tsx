@@ -14,6 +14,7 @@ import { Close } from "@mui/icons-material";
 import type { Transaction, TransactionType } from "@/domain/entities";
 import TransactionGrid, { sortTransactions, useTransactionGridSort } from "@/presentation/components/ui/TransactionGrid";
 import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
+import PageHeader from "@/presentation/components/ui/PageHeader";
 import CategoryBreakdown from "@/presentation/widgets/CategoryBreakdown";
 import SummaryCards from "@/presentation/widgets/SummaryCards";
 import { AdvancedFiltersButton } from "@/presentation/panels/AdvancedFilters";
@@ -108,12 +109,7 @@ const DashboardMainSection: React.FC<DashboardMainSectionProps> = ({ userId, onE
       {/* Page head — desktop only */}
       {!isMobile && (
         <Box sx={{ mb: "22px" }}>
-          <Typography sx={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2 }}>
-            {t("dashboard.welcomeWithName", { name: firstName })}
-          </Typography>
-          <Typography sx={{ color: "text.secondary", fontSize: 13.5, mt: "4px" }}>
-            {t("dashboard.subtitle")}
-          </Typography>
+          <PageHeader title={t("dashboard.welcomeWithName", { name: firstName })} description={t("dashboard.subtitle")} />
         </Box>
       )}
 
@@ -176,7 +172,7 @@ const DashboardMainSection: React.FC<DashboardMainSectionProps> = ({ userId, onE
             alignItems: "start",
           }}
         >
-          <RecentTransactionsWidget transactions={filteredTransactions} />
+          <RecentTransactionsWidget transactions={filteredTransactions} onViewAll={() => navigate(VIEW_ROUTES.transactions)} />
           <Stack spacing={2}>
             <CategoryBreakdown transactions={filteredTransactions} groupBy="paymentMethod"
               onSelect={(name) => setSelection({ field: "paymentMethod", name, type: "expense" })} />

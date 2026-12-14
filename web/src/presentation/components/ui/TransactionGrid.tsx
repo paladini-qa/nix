@@ -20,6 +20,7 @@ import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
 import EmptyState from "@/presentation/components/ui/EmptyState";
 import MobileTransactionRow from "@/presentation/components/ui/MobileTransactionRow";
 import NixButton from "@/presentation/components/radix/Button";
+import { panelSx } from "@/shared/theme/surfaces";
 import TransactionTags from "@/presentation/components/ui/TransactionTags";
 
 type SortDirection = "asc" | "desc";
@@ -544,15 +545,8 @@ export default function TransactionGrid({
     <Paper
       elevation={0}
       sx={{
-        borderRadius: "20px",
+        ...panelSx,
         overflow: "hidden",
-        bgcolor: isDarkMode
-          ? alpha(theme.palette.background.paper, 0.7)
-          : alpha("#FFFFFF", 0.9),
-        backdropFilter: "blur(20px)",
-        border: `1px solid ${
-          isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)
-        }`,
       }}
     >
       <TableContainer ref={desktopTableParentRef} sx={{ maxHeight: isDesktopVirtualized ? 552 : undefined }}>

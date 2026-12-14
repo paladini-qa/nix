@@ -1,3 +1,4 @@
+import { panelSx, metricLabelSx, metricValueSx } from "@/shared/theme/surfaces";
 import React, { useMemo } from "react";
 import {
   Box,
@@ -15,14 +16,6 @@ import { getReportDate } from "@/domain/usecases/transactionUtils";
 import { CountUp, formatBRL, formatBRLFull } from "@/presentation/components/motion";
 import { usePrivacyMode } from "@/presentation/hooks";
 
-// Cores semânticas do design system
-const COLORS = {
-  primary: "#a855f7",
-  income:  "#10b981",
-  expense: "#ef4444",
-  warning: "#f59e0b",
-};
-
 interface SummaryCardsProps {
   summary: FinancialSummary;
   transactions: Transaction[];
@@ -31,8 +24,9 @@ interface SummaryCardsProps {
 }
 
 const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, selectedMonth, selectedYear }) => {
-  const theme = useTheme();
-  const isDark = theme.palette.mode === "dark";
+  const { palette } = useTheme();
+  const incomeColor = palette.mode === "dark" ? palette.success.main : palette.success.dark;
+  const expenseColor = palette.mode === "dark" ? palette.error.main : palette.error.dark;
   const { privacyStylesStrong } = usePrivacyMode();
 
   // Calcular comparação com mês anterior
@@ -74,42 +68,21 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
 
   const monthlyFlow   = summary.totalIncome - summary.totalExpense;
   const isPositive    = monthlyFlow >= 0;
-  const balanceColor  = isPositive ? COLORS.income : COLORS.expense;
+  const balanceColor  = isPositive ? incomeColor : expenseColor;
 
   // Tokens visuais compartilhados
-  const bgElev   = isDark ? "#131317" : "#ffffff";
-  const border   = isDark ? "#27272d" : "#e4e4e7";
-  const bgSubtle = isDark ? "#1c1c22" : "#f4f4f5";
-  const text2    = isDark ? "#a1a1aa" : "#52525b";
-  const shadowSm = isDark
-    ? "0 1px 2px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2)"
-    : "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)";
-
   const cardBase = {
+    ...panelSx,
     position: "relative" as const,
-    background: bgElev,
-    border: `1px solid ${border}`,
-    borderRadius: "14px",
-    padding: "18px",
-    boxShadow: shadowSm,
+    p: 2,
     overflow: "hidden",
-    flex: 1,
-    minWidth: 0,
   };
 
-  const labelSx = {
-    fontSize: "11.5px",
-    color: text2,
-    fontWeight: 600,
-    letterSpacing: "0.04em",
-    textTransform: "uppercase" as const,
-    marginBottom: "6px",
-    display: "block",
-  };
+  const labelSx = { ...metricLabelSx, mb: 0.75 };
 
   const metaSx = {
     fontSize: "12px",
-    color: text2,
+    color: "text.secondary",
     marginTop: "6px",
     fontWeight: 500,
   };
@@ -130,7 +103,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
     marginTop: "8px",
     height: "4px",
     borderRadius: "99px",
-    background: bgSubtle,
+    bgcolor: "action.hover",
     overflow: "hidden",
   };
 
@@ -165,7 +138,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
           decimals={2}
             duration={1.0}
             delay={0.2}
-            sx={{ color: balanceColor, fontSize: "26px", fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", ...privacyStylesStrong }}
+            sx={{ color: balanceColor, ...metricValueSx, ...privacyStylesStrong }}
           />
         </Typography>
 
@@ -189,7 +162,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
           decimals={2}
           duration={1.0}
           delay={0.3}
-          sx={{ color: COLORS.income, fontSize: "26px", fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", display: "block", ...privacyStylesStrong }}
+          sx={{ color: incomeColor, ...metricValueSx, display: "block", ...privacyStylesStrong }}
         />
 
         {/* Barra de progresso */}
@@ -198,7 +171,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
             sx={{
               height: "100%",
               borderRadius: "99px",
-              background: COLORS.income,
+              background: incomeColor,
               width: `${comparison.incomeProgress}%`,
               transition: "width 0.8s ease",
             }}
@@ -211,7 +184,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
             : "Sem dados anteriores"}
         </Typography>
 
-        <Box sx={{ ...iconBase, background: alpha(COLORS.income, 0.12), color: COLORS.income }}>
+        <Box sx={{ ...iconBase, background: alpha(incomeColor, 0.12), color: incomeColor }}>
           <TrendingUpIcon sx={{ fontSize: 22 }} />
         </Box>
       </Box>
@@ -226,7 +199,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
           decimals={2}
           duration={1.0}
           delay={0.4}
-          sx={{ color: COLORS.expense, fontSize: "26px", fontWeight: 700, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", display: "block", ...privacyStylesStrong }}
+          sx={{ color: expenseColor, ...metricValueSx, display: "block", ...privacyStylesStrong }}
         />
 
         <Box sx={progressTrack}>
@@ -234,7 +207,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
             sx={{
               height: "100%",
               borderRadius: "99px",
-              background: COLORS.expense,
+              background: expenseColor,
               width: `${comparison.expenseProgress}%`,
               transition: "width 0.8s ease",
             }}
@@ -247,7 +220,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ summary, transactions, sele
             : "Sem dados anteriores"}
         </Typography>
 
-        <Box sx={{ ...iconBase, background: alpha(COLORS.expense, 0.12), color: COLORS.expense }}>
+        <Box sx={{ ...iconBase, background: alpha(expenseColor, 0.12), color: expenseColor }}>
           <TrendingDownIcon sx={{ fontSize: 22 }} />
         </Box>
       </Box>

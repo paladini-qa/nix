@@ -94,7 +94,7 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, onR
     width: 38,
     height: 38,
     flexShrink: 0,
-    borderRadius: "10px",
+    borderRadius: "var(--radius-input)",
     bgcolor: isDark ? alpha("#fff", 0.06) : alpha("#000", 0.04),
     color: "text.secondary",
     "&:hover": {
@@ -133,7 +133,7 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, onR
           gap: "8px",
           px: "11px",
           height: 38,
-          borderRadius: "10px",
+          borderRadius: "var(--radius-input)",
           border: `1px solid ${theme.palette.divider}`,
           bgcolor: isDark ? alpha("#fff", 0.04) : alpha("#000", 0.03),
           cursor: "text",
@@ -184,7 +184,7 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenSearch, onOpenNewTransaction, onR
         startIcon={<AddIcon sx={{ fontSize: "14px !important" }} />}
         onClick={onOpenNewTransaction}
         sx={{
-          borderRadius: "10px",
+          borderRadius: "var(--radius-input)",
           px: "14px",
           py: "8px",
           fontSize: 13,

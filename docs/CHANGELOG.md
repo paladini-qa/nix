@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Orbit interface** — Adapt the mobile dashboard and desktop categories prototypes from Stitch. Reuse the same page headings, solid panels, financial metrics, chart containers, navigation states and control radii across web screens.
+  - **Added files** — `web/src/shared/theme/surfaces.ts`, `web/src/presentation/components/ui/PageHeader.tsx`
+  - **Modified files** — `docs/DESIGN_SYSTEM.md`, `web/src/shared/theme/{colors,index}.ts`, `web/src/styles/{index,radix-theme}.css`, `web/src/presentation/layouts/{shell/{Sidebar,Topbar},mobile/MobileNavigation}.tsx`, `web/src/presentation/views/{DashboardMainSection,FiscalReportView,InvestmentsView,PaymentMethodsView,SubscriptionsView,TransactionsView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverview,FinancialOverviewTable,MobileDashboardOverview,RecentTransactionsWidget,SummaryCards}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`
+
+### Changed
+
 - **Dashboard, transactions and categories** — Open payment method and category expenses in the transaction grid for the dashboard’s filtered period. Show newest transactions first, with creation time breaking same-day ties. Cycle paid, unpaid and all records from the Paid header. Show category comparisons and a sortable category table.
   - **Modified files** — `web/src/presentation/views/{DashboardMainSection,AnalyticsView,TransactionsView,CategoriesView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverviewTable}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`, `web/src/presentation/layouts/shell/AppViewSwitcher.tsx`, `docs/REQUIREMENTS.md`
   - **Added file** — `web/e2e/audit/financial-overviews.spec.ts`

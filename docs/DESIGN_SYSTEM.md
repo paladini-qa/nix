@@ -1,7 +1,7 @@
 # Design System - Nix Finance
 
-**Last Updated**: April 2026  
-**Version**: 2.2
+**Last Updated**: December 2026
+**Version**: 2.3
 
 ---
 
@@ -18,6 +18,21 @@ The Nix Finance Design System follows the **"Human & Organic"** philosophy - int
 Use `NixLogo` for the product symbol. It selects the purple SVG in light theme and the gradient SVG in dark theme. Use an empty alternate text when the Nix wordmark is visible beside the symbol. The two source SVGs live under `web/public/brand`.
 
 The Orbit palette uses primary violet `#7548F8`, lavender `#A78BFA`, midnight `#171324`, and cloud `#F5F3FF`. Use Sora for headings and Inter for interface text. The web manifest includes a separate opaque maskable icon. Android launcher artwork lives in `mobile/app/src/main/res`. Compose draws the Orbit mark in `Brand`. The legacy Capacitor artwork remains in `web/android/app/src/main/res`.
+
+## Stitch reference
+
+[Nix Finance — Componentes e telas](https://stitch.withgoogle.com/projects/18111979048674289077) contains two screens generated with the same Orbit design system. **Painel — Nix Finance** covers the mobile flow, agenda, and expense rows. **Categorias — Nix Finance** covers desktop navigation, headings, chart panels, and sortable tables. The prototypes use sample data.
+
+| Pattern | Nix implementation |
+| --- | --- |
+| Page title and actions | `PageHeader` groups a Sora title, supporting text and responsive actions |
+| Card and chart surface | `panelSx` uses the theme’s solid paper, a single outline and a 20px radius |
+| Financial metrics | `OverviewStatCard` shares tabular figures, compact labels and semantic colors across screens |
+| Charts and lists | `OverviewBreakdown`, `OverviewTable` and `TransactionGrid` use shared surface and heading tokens |
+| Inputs and buttons | Material UI and Radix use a 12px radius and an Orbit focus ring |
+| Mobile dashboard | The balance leads the cash-flow panel and expense rows use icon, label, amount and disclosure chevron |
+
+The dark theme uses `#171324` for the canvas, `#201A2D` for panels, `#393148` for outlines, `#F5F3FF` for primary text, and `#BDB5CF` for secondary text. Use violet for actions, green for income, and coral for expenses. Use 16px card padding and leave clearance for the floating navigation.
 
 ## Radix UI Components
 
@@ -105,10 +120,10 @@ All tokens are defined in `:root` in `index.css` and are available via `var()` i
 | Token | Value | Usage |
 |-------|-------|-----|
 | `--radius-card` | `20px` | Cards, Paper, Modals |
-| `--radius-input` | `20px` | Inputs, Selects |
-| `--radius-button-sm` | `10px` | Small buttons |
+| `--radius-input` | `12px` | Inputs, selects, buttons, and other controls |
+| `--radius-button-sm` | `12px` | Small buttons |
 | `--radius-button-md` | `12px` | Medium buttons |
-| `--radius-button-lg` | `14px` | Large buttons |
+| `--radius-button-lg` | `12px` | Large buttons |
 
 ### Shadow Tokens
 

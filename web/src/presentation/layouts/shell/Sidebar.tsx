@@ -120,30 +120,22 @@ const Sidebar: React.FC<SidebarProps> = ({
             e.preventDefault();
             onNavigate(item.id);
           }}
+          aria-current={isActive ? "page" : undefined}
           whileTap={{ scale: 0.98 }}
           transition={{ type: "spring", stiffness: 400, damping: 25 }}
           sx={{
-            borderRadius: "10px",
-            py: "8.5px",
-            px: "11px",
-            gap: "11px",
-            minHeight: "unset",
-            bgcolor: isActive
-              ? isDarkMode
-                ? "rgba(168,85,247,0.18)"
-                : "rgba(168,85,247,0.12)"
-              : "transparent",
-            color: isActive ? "#a855f7" : "text.secondary",
-            transition: "all 0.12s",
+            borderRadius: "var(--radius-input)",
+            py: 1,
+            px: 1.5,
+            gap: 1.25,
+            minHeight: 38,
+            bgcolor: isActive ? alpha(theme.palette.primary.main, isDarkMode ? 0.23 : 0.10) : "transparent",
+            color: isActive ? (isDarkMode ? "primary.light" : "primary.dark") : "text.secondary",
+            border: "1px solid",
+            borderColor: isActive ? alpha(theme.palette.primary.main, 0.4) : "transparent",
+            transition: "background-color 0.12s, color 0.12s",
             "&:hover": {
-              bgcolor: isActive
-                ? isDarkMode
-                  ? "rgba(168,85,247,0.22)"
-                  : "rgba(168,85,247,0.15)"
-                : isDarkMode
-                  ? "rgba(255,255,255,0.05)"
-                  : "#f4f4f5",
-              color: isActive ? "#a855f7" : "text.primary",
+              bgcolor: isActive ? alpha(theme.palette.primary.main, isDarkMode ? 0.28 : 0.15) : "action.hover",
             },
           }}
         >
@@ -213,7 +205,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Main Section */}
         <Box sx={{ px: "12px", pb: "4px", pt: "10px" }}>
-          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.disabled" }}>
+          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.secondary" }}>
             Principal
           </Typography>
           <List disablePadding>
@@ -227,7 +219,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Resources Section */}
         <Box sx={{ px: "12px", pb: "4px", pt: "6px" }}>
-          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.disabled" }}>
+          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.secondary" }}>
             Recursos
           </Typography>
           <List disablePadding>
@@ -241,7 +233,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Tools Section */}
         <Box sx={{ px: "12px", pb: "4px", pt: "6px" }}>
-          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.disabled" }}>
+          <Typography sx={{ px: "10px", pb: "8px", pt: "6px", fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "text.secondary" }}>
             Ferramentas
           </Typography>
           <List disablePadding>

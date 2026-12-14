@@ -17,11 +17,11 @@
 
 .radix-themes:where(.dark, .dark-theme) {
   --accent-9: var(--nix-orbit-primary, #7548F8);
-  --accent-10: #B47AEA;
+  --accent-10: #6635e9;
   --accent-11: var(--nix-orbit-lavender, #A78BFA);
   --accent-12: #E8D5F9;
   --purple-9: var(--nix-orbit-primary, #7548F8);
-  --purple-10: #B47AEA;
+  --purple-10: #6635e9;
   --purple-11: var(--nix-orbit-lavender, #A78BFA);
   --purple-12: #E8D5F9;
 }
@@ -97,10 +97,10 @@
   fill: currentColor !important;
 }
 
-/* Garante que botões e ícones Radix dentro do tema usem o visual Nix (radius 20px) */
+/* Raio comum de controles para Radix e Material UI. */
 .radix-themes .rt-Button,
 .radix-themes .rt-IconButton {
-  border-radius: 20px !important;
+  border-radius: var(--radius-input) !important;
 }
 
 /* Touch targets mínimos no mobile (44×44px — Apple HIG / Material) */

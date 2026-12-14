@@ -11,6 +11,7 @@ import { ArrowForward as ArrowForwardIcon } from "@mui/icons-material";
 import { Transaction } from "@/domain/entities";
 import { usePrivacyMode } from "@/presentation/hooks";
 import { useSettings } from "@/presentation/contexts";
+import { panelSx, sectionTitleSx } from "@/shared/theme/surfaces";
 import PaymentMethodIcon from "@/presentation/components/ui/PaymentMethodIcon";
 
 interface RecentTransactionsWidgetProps {
@@ -42,69 +43,15 @@ const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> = ({
 
   if (recentTransactions.length === 0) return null;
 
-  const bgElev   = isDark ? "#131317" : "#ffffff";
-  const border   = isDark ? "#27272d" : "#e4e4e7";
-  const borderSub = isDark ? "#1c1c22" : "#f1f1f4";
-  const text2    = isDark ? "#a1a1aa" : "#52525b";
-  const bgSubtle = isDark ? "#1c1c22" : "#f4f4f5";
-  const shadowSm = isDark
-    ? "0 1px 2px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2)"
-    : "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)";
-
   return (
-    <Box
-      sx={{
-        background: bgElev,
-        border: `1px solid ${border}`,
-        borderRadius: "14px",
-        boxShadow: shadowSm,
-        overflow: "hidden",
-      }}
-    >
-      {/* Cabeçalho do card */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          px: "18px",
-          pt: "16px",
-          pb: "12px",
-          borderBottom: `1px solid ${borderSub}`,
-        }}
-      >
-        <Typography
-          sx={{
-            fontSize: 16,
-            fontWeight: 700,
-            letterSpacing: "-0.01em",
-            color: isDark ? "#fafafa" : "#18181b",
-          }}
-        >
-          Lançamentos Recentes
-        </Typography>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography sx={{ fontSize: 13, color: text2 }}>Últimos lançamentos</Typography>
-          {onViewAll && (
-            <Button
-              size="small"
-              endIcon={<ArrowForwardIcon sx={{ fontSize: 13 }} />}
-              onClick={onViewAll}
-              sx={{
-                fontSize: 12,
-                fontWeight: 600,
-                py: 0.25,
-                px: 1,
-                borderRadius: "8px",
-                textTransform: "none",
-                color: "#a855f7",
-                minWidth: 0,
-              }}
-            >
-              Ver todos
-            </Button>
-          )}
-        </Box>
+    <Box component="section" aria-label="Lançamentos recentes" sx={{ ...panelSx, overflow: "hidden" }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+        <Typography component="h2" sx={sectionTitleSx}>Lançamentos recentes</Typography>
+        {onViewAll && (
+          <Button size="small" endIcon={<ArrowForwardIcon sx={{ fontSize: 13 }} />} onClick={onViewAll}>
+            Ver todos
+          </Button>
+        )}
       </Box>
 
       {/* Lista de transações */}
@@ -121,7 +68,8 @@ const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> = ({
                 component="tr"
                 key={tx.id}
                 sx={{
-                  borderBottom: index < recentTransactions.length - 1 ? `1px solid ${borderSub}` : "none",
+                  borderBottom: index < recentTransactions.length - 1 ? 1 : 0,
+                  borderColor: "divider",
                   "&:hover": { background: isDark ? alpha("#ffffff", 0.03) : alpha("#000000", 0.02) },
                   transition: "background 0.12s",
                   cursor: "default",
@@ -158,7 +106,7 @@ const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> = ({
                     sx={{
                       fontSize: "13.5px",
                       fontWeight: 600,
-                      color: isDark ? "#fafafa" : "#18181b",
+                      color: "text.primary",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -168,7 +116,7 @@ const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> = ({
                     {tx.description}
                   </Typography>
                   <Typography
-                    sx={{ fontSize: 12, color: text2, mt: "1px" }}
+                    sx={{ fontSize: 12, color: "text.secondary", mt: "1px" }}
                   >
                     {formatDate(tx.date)} · {paymentMethodLabel(tx.paymentMethod)}
                   </Typography>
@@ -181,7 +129,7 @@ const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> = ({
                       fontSize: "13.5px",
                       fontWeight: 700,
                       fontVariantNumeric: "tabular-nums",
-                      color: isIncome ? "#10b981" : isDark ? "#fafafa" : "#18181b",
+                      color: isIncome ? (isDark ? "success.main" : "success.dark") : "text.primary",
                       ...privacyStyles,
                     }}
                   >

@@ -59,6 +59,9 @@ import { buildSubscriptionYear, isSubscriptionExpense } from "@/domain/usecases/
 import { getEffectiveReportDate } from "@/domain/usecases/transactionUtils";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
 import { useLayoutSpacing, useCancelledSubscriptions } from "@/presentation/hooks";
+import PageHeader from "@/presentation/components/ui/PageHeader";
+import { OverviewStatCard } from "@/presentation/widgets/FinancialOverview";
+import { pageLayoutSx, panelSx, sectionTitleSx } from "@/shared/theme/surfaces";
 import EmptyState from "@/presentation/components/ui/EmptyState";
 import { useSettings, useNotification } from "@/presentation/contexts";
 import PaymentMethodIcon from "@/presentation/components/ui/PaymentMethodIcon";
@@ -415,20 +418,6 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   }, []);
 
-  const paperSx = (accentColor = primary) => ({
-    p: isMobile ? 2 : 3,
-    position: "relative" as const,
-    overflow: "hidden",
-    minWidth: 0,
-    background: isDark
-      ? `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.7)} 0%, ${alpha(theme.palette.background.paper, 0.5)} 100%)`
-      : `linear-gradient(135deg, ${alpha("#FFFFFF", 0.85)} 0%, ${alpha("#FFFFFF", 0.65)} 100%)`,
-    backdropFilter: "blur(16px)",
-    border: `1px solid ${isDark ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)}`,
-    borderRadius: "20px",
-    boxShadow: `0 6px 24px -6px ${alpha(accentColor, 0.12)}`,
-  });
-
   const allSubTransactions = useMemo(() => transactions.filter(isSubscriptionExpense), [transactions]);
   const availableYears = useMemo(() => [...new Set([
     currentYear, selectedYear,
@@ -527,9 +516,9 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   };
 
   const summaryCards = [
-    { label: `Total mensal · ${selectedMonth.label}`, value: formatCurrency(monthlyTotal), icon: <SubscriptionsIcon />, color: "#ef4444", accent: "#ef4444" },
-    { label: annualLabel, value: formatCurrency(annualTotal), icon: <CalendarIcon />, color: primary, accent: primary },
-    { label: "Serviços ativos", value: String(activeGroups.length), icon: <AppsIcon />, color: "#a855f7", accent: "#a855f7" },
+    { label: `Total mensal · ${selectedMonth.label}`, value: formatCurrency(monthlyTotal), icon: <SubscriptionsIcon />, color: isDark ? theme.palette.error.main : theme.palette.error.dark },
+    { label: annualLabel, value: formatCurrency(annualTotal), icon: <CalendarIcon />, color: isDark ? theme.palette.primary.light : theme.palette.primary.dark },
+    { label: "Serviços ativos", value: String(activeGroups.length), icon: <AppsIcon />, color: isDark ? theme.palette.primary.light : theme.palette.primary.dark },
   ];
 
   // ─── Detail view ─────────────────────────────────────────────────────────────
@@ -630,226 +619,28 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   }
 
   return (
-    <Box
-      ref={containerRef}
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: isMobile ? 2 : 3,
-        px: { xs: 0, md: "28px" },
-        pt: { xs: 0, md: "24px" },
-        pb: { xs: "140px", md: "60px" },
-        width: "100%",
-        minWidth: 0,
-      }}
-    >
-      {/* Header */}
-      <Box
-        display="flex"
-        alignItems="flex-end"
-        justifyContent="space-between"
-        gap="14px"
-        flexWrap="wrap"
-        sx={{ mb: "22px" }}
-      >
-        <Box>
-          <Typography sx={{ fontSize: { xs: 20, md: 26 }, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Assinaturas
-          </Typography>
-          <Typography sx={{ color: "text.secondary", fontSize: 13.5, mt: "4px" }}>
-            Acompanhe seus serviços e planos recorrentes
-          </Typography>
-        </Box>
-        <Box sx={{ ml: "auto", display: "flex", alignItems: "center", gap: "10px" }}>
-
-        <Stack direction="row" gap={1} alignItems="center">
+    <Box ref={containerRef} sx={pageLayoutSx}>
+      <PageHeader title="Assinaturas" description="Acompanhe seus serviços e planos recorrentes" actions={
+        <>
           <FormControl size="small" sx={{ minWidth: 110 }}>
-            <InputLabel>Ano</InputLabel>
-            <Select
-              value={selectedYear}
-              label="Ano"
-              onChange={(e) => setFilters({ ...filters, year: Number(e.target.value) })}
-              sx={{ borderRadius: "12px" }}
-            >
-              {availableYears.map((y) => (
-                <MenuItem key={y} value={y}>
-                  {y}
-                </MenuItem>
-              ))}
+            <InputLabel id="subscriptions-year-label">Ano</InputLabel>
+            <Select labelId="subscriptions-year-label" value={selectedYear} label="Ano"
+              onChange={(event) => setFilters({ ...filters, year: Number(event.target.value) })}>
+              {availableYears.map((year) => <MenuItem key={year} value={year}>{year}</MenuItem>)}
             </Select>
           </FormControl>
+          <NixButton onClick={onNewTransaction}><AddIcon fontSize="small" /> {isMobile ? "Nova" : "Nova assinatura"}</NixButton>
+        </>
+      } />
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={onNewTransaction}
-            sx={{
-              height: 40,
-              borderRadius: "20px",
-              px: 2.5,
-              textTransform: "none",
-              fontWeight: 600,
-              boxShadow: `0 4px 14px -4px ${alpha(primary, 0.4)}`,
-            }}
-          >
-            {isMobile ? "Nova" : "Nova assinatura"}
-          </Button>
-        </Stack>
-        </Box>
+      <Box sx={{
+        display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: "repeat(3, minmax(0, 1fr))" },
+        gap: { xs: 1, md: 2 },
+        "& > :first-of-type": { gridColumn: { xs: "1 / -1", md: "auto" } },
+      }}>
+        {summaryCards.map((card) => <OverviewStatCard key={card.label} title={card.label}
+          value={card.value} icon={card.icon} color={card.color} />)}
       </Box>
-
-      {/* Cards de resumo */}
-      {isMobile ? (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 2.25,
-            position: "relative",
-            overflow: "hidden",
-            background: isDark
-              ? `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.75)} 100%)`
-              : `linear-gradient(135deg, ${alpha("#ffffff", 0.95)} 0%, ${alpha("#f8fafc", 0.95)} 100%)`,
-            backdropFilter: "blur(12px)",
-            border: `1px solid ${isDark ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.07)}`,
-            borderRadius: "20px",
-            boxShadow: isDark
-              ? "0 4px 20px -4px rgba(0,0,0,0.3)"
-              : "0 4px 20px -4px rgba(99,102,241,0.05)",
-          }}
-        >
-          {/* Total Mensal */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <Box>
-              <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Total mensal · {selectedMonth.label}
-              </Typography>
-              <Typography sx={{ fontSize: 28, fontWeight: 800, color: "#ef4444", mt: 0.5, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-                {formatCurrency(monthlyTotal)}
-              </Typography>
-            </Box>
-            <Box
-              sx={{
-                width: 42,
-                height: 42,
-                borderRadius: "12px",
-                display: "grid",
-                placeItems: "center",
-                bgcolor: alpha("#ef4444", 0.12),
-                color: "#ef4444",
-              }}
-            >
-              <SubscriptionsIcon sx={{ fontSize: 22 }} />
-            </Box>
-          </Box>
-
-          <Divider sx={{ borderStyle: "dashed", my: 1.75, opacity: 0.6 }} />
-
-          {/* Breakdown Section */}
-          <Grid container spacing={2}>
-            {/* Projeção Anual */}
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    bgcolor: alpha(primary, 0.1),
-                    color: primary,
-                    flexShrink: 0,
-                  }}
-                >
-                  <CalendarIcon sx={{ fontSize: 14 }} />
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.7rem", textTransform: "uppercase", fontWeight: 600 }}>
-                    {annualLabel}
-                  </Typography>
-                  <Typography sx={{ fontSize: "0.875rem", fontWeight: 700, color: "text.primary", mt: 0.1 }}>
-                    {formatCurrency(annualTotal)}
-                  </Typography>
-                </Box>
-              </Box>
-            </Grid>
-
-            {/* Serviços Ativos */}
-            <Grid size={{ xs: 6 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Box
-                  sx={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "8px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    bgcolor: alpha("#a855f7", 0.1),
-                    color: "#a855f7",
-                    flexShrink: 0,
-                  }}
-                >
-                  <AppsIcon sx={{ fontSize: 14 }} />
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.7rem", textTransform: "uppercase", fontWeight: 600 }}>
-                    Ativos
-                  </Typography>
-                  <Typography sx={{ fontSize: "0.875rem", fontWeight: 700, color: "text.primary", mt: 0.1 }}>
-                    {activeGroups.length}
-                  </Typography>
-                </Box>
-              </Box>
-            </Grid>
-          </Grid>
-        </Paper>
-      ) : (
-        <Grid container spacing={gridSpacing}>
-          {summaryCards.map((card) => (
-            <Grid key={card.label} size={{ xs: 12, sm: 4 }}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: "18px",
-                  position: "relative",
-                  overflow: "hidden",
-                  background: isDark ? alpha(theme.palette.background.paper, 0.8) : "#ffffff",
-                  border: `1px solid ${isDark ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)}`,
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)",
-                  borderRadius: "14px",
-                  transition: "all 0.2s ease-in-out",
-                  "&:hover": { transform: "translateY(-2px)", boxShadow: `0 10px 28px -6px ${alpha(card.accent, 0.2)}` },
-                }}
-              >
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: 14,
-                    right: 14,
-                    width: 38,
-                    height: 38,
-                    borderRadius: "11px",
-                    display: "grid",
-                    placeItems: "center",
-                    bgcolor: alpha(card.accent, 0.12),
-                    color: card.accent,
-                  }}
-                >
-                  {card.icon}
-                </Box>
-                <Typography sx={{ fontSize: 11.5, color: "text.secondary", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", mb: "6px" }}>
-                  {card.label}
-                </Typography>
-                <Typography sx={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: card.color, lineHeight: 1.15 }}>
-                  {card.value}
-                </Typography>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid>
-      )}
 
       {isEmpty ? (
         <EmptyState
@@ -862,7 +653,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
       ) : (
         <>
           {/* Gráfico de barras mensal */}
-          <Paper elevation={0} sx={paperSx()}>
+          <Paper elevation={0} sx={{ ...panelSx, p: { xs: 2, md: 3 }, overflow: "hidden" }}>
             <Box display="flex" alignItems="center" gap={1.5} mb={2.5}>
               <Box
                 sx={{
@@ -876,7 +667,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 <CalendarIcon />
               </Box>
               <Box>
-                <Typography component="h2" variant="h6" fontWeight={600}>
+                <Typography component="h2" sx={sectionTitleSx}>
                   Assinaturas por mês — {selectedYear}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
