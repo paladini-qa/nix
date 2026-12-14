@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useCallback } from "react";
+import React, { Suspense, lazy, useState, useCallback, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
@@ -8,7 +8,12 @@ import {
   useMediaQuery,
   Skeleton,
   Stack,
+  Dialog, DialogTitle, DialogContent, IconButton,
 } from "@mui/material";
+import { Close } from "@mui/icons-material";
+import type { Transaction, TransactionType } from "@/domain/entities";
+import TransactionGrid, { sortTransactions, useTransactionGridSort } from "@/presentation/components/ui/TransactionGrid";
+import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
 import CategoryBreakdown from "@/presentation/widgets/CategoryBreakdown";
 import SummaryCards from "@/presentation/widgets/SummaryCards";
 import { AdvancedFiltersButton } from "@/presentation/panels/AdvancedFilters";
@@ -24,7 +29,16 @@ import { VIEW_ROUTES } from "@/presentation/routes";
 const AdvancedFilters = lazy(() => import("@/presentation/panels/AdvancedFilters"));
 const AnalyticsView = lazy(() => import("./AnalyticsView"));
 
-const DashboardMainSection: React.FC<{ userId: string }> = ({ userId }) => {
+interface DashboardMainSectionProps {
+  userId: string;
+  onEdit: (transaction: Transaction) => void;
+  onDelete: (transaction: Transaction) => void;
+  onTogglePaid: (id: string, isPaid: boolean) => Promise<void>;
+}
+
+type ExpenseSelection = { field: "category" | "paymentMethod"; name: string; type: TransactionType };
+
+const DashboardMainSection: React.FC<DashboardMainSectionProps> = ({ userId, onEdit, onDelete, onTogglePaid }) => {
   const theme = useTheme();
   const { t } = useTranslation();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -57,12 +71,15 @@ const DashboardMainSection: React.FC<{ userId: string }> = ({ userId }) => {
     advancedFilters.paymentMethods.length;
 
   const handleToggleFilters = useCallback(() => setShowAdvancedFilters(!showAdvancedFilters), [showAdvancedFilters, setShowAdvancedFilters]);
-  const handlePaymentMethodClick = useCallback(
-    () => navigate(VIEW_ROUTES.paymentMethods),
-    [navigate]
-  );
-  const NOOP = useCallback(() => {}, []);
-  const hasExpenses = filteredTransactions.some(({ type }) => type === "expense");
+  const [selection, setSelection] = useState<ExpenseSelection | null>(null);
+  const detailTitleId = useId();
+  const { sortConfig, handleSort } = useTransactionGridSort();
+  const detailRows = useMemo(() => selection
+    ? sortTransactions(filteredTransactions.filter((tx) => tx.type === selection.type && tx[selection.field] === selection.name), sortConfig)
+    : [], [filteredTransactions, selection, sortConfig]);
+  const detailBalance = detailRows.reduce((sum, row) => sum + Math.round(row.amount * 100) * (row.type === "income" ? 1 : -1), 0) / 100;
+  const openCategory = (name: string, type: TransactionType) => setSelection({ field: "category", name, type });
+  const closeDetails = () => setSelection(null);
 
   const firstName = displayName ? displayName.split(" ")[0] : t("dashboard.title");
   const showAnalysis = !isMobile || !isPrivacyMode;
@@ -154,19 +171,18 @@ const DashboardMainSection: React.FC<{ userId: string }> = ({ userId }) => {
           sx={{
             mt: "24px",
             display: "grid",
-            gridTemplateColumns: hasExpenses
-              ? { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.4fr) minmax(0, 1fr)" }
-              : "minmax(0, 1fr)",
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.4fr) minmax(0, 1fr)" },
             gap: "18px",
             alignItems: "start",
           }}
         >
           <RecentTransactionsWidget transactions={filteredTransactions} />
-          <CategoryBreakdown
-            transactions={filteredTransactions}
-            onPaymentMethodClick={handlePaymentMethodClick}
-            onCategoryClick={NOOP}
-          />
+          <Stack spacing={2}>
+            <CategoryBreakdown transactions={filteredTransactions} groupBy="paymentMethod"
+              onSelect={(name) => setSelection({ field: "paymentMethod", name, type: "expense" })} />
+            <CategoryBreakdown transactions={filteredTransactions} groupBy="category"
+              onSelect={(name) => openCategory(name, "expense")} />
+          </Stack>
         </Box>
 
         {/* Analytics section */}
@@ -177,11 +193,27 @@ const DashboardMainSection: React.FC<{ userId: string }> = ({ userId }) => {
               allTransactions={transactions}
               paymentMethodConfigs={paymentMethodConfigs}
               advancedFilters={advancedFilters}
-              onCategoryClick={NOOP}
+              onCategoryClick={openCategory}
             />
           </Suspense>
         </Box>
       </>}
+      <Dialog open={selection !== null} onClose={closeDetails} fullWidth fullScreen={isMobile} maxWidth="lg" aria-labelledby={detailTitleId}>
+        {selection && <>
+          <DialogTitle id={detailTitleId} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+            {selection.field === "category" ? categoryLabel(selection.name) : paymentMethodLabel(selection.name)}
+            <IconButton aria-label="Fechar transações" onClick={closeDetails}><Close /></IconButton>
+          </DialogTitle>
+          <DialogContent dividers sx={{ px: { xs: 1, md: 3 } }}>
+            <TransactionGrid rows={detailRows} periodTransactions={detailRows} balance={detailBalance}
+              paymentMethodConfigs={paymentMethodConfigs} sortConfig={sortConfig} onSort={handleSort}
+              onTogglePaid={onTogglePaid}
+              onEdit={(tx) => { closeDetails(); onEdit(tx); }}
+              onDelete={(tx) => { closeDetails(); onDelete(tx); }}
+            />
+          </DialogContent>
+        </>}
+      </Dialog>
     </Box>
   );
 };

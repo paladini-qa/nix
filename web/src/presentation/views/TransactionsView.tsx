@@ -100,6 +100,9 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
   const [showFilters, setShowFilters] = useState(false);
 
   const { sortConfig, handleSort } = useTransactionGridSort();
+  const cyclePaymentFilter = () => setFilterPaymentStatus((status) =>
+    status === "all" ? "paid" : status === "paid" ? "pending" : "all"
+  );
 
   // Menus
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -1377,6 +1380,8 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
 
       <TransactionGrid
         rows={filteredData}
+        paymentFilter={filterPaymentStatus}
+        onCyclePaymentFilter={cyclePaymentFilter}
         periodTransactions={allTransactions}
         paymentMethodConfigs={paymentMethodConfigs}
         balance={balance}

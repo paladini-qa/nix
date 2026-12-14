@@ -166,7 +166,7 @@ export function OverviewRowTitle({ icon, title, subtitle, mobileDetail, onClick,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: { sm: "nowrap" },
         }}>
           {subtitle}
-          {mobileDetail && <Box component="span" sx={{ display: { sm: "none" } }}> · {mobileDetail}</Box>}
+          {mobileDetail && <Box component="span" sx={{ display: { sm: "none" } }}>{subtitle ? " · " : ""}{mobileDetail}</Box>}
         </Typography>
       </Box>
     </ButtonBase>

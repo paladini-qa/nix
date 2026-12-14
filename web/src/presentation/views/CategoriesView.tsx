@@ -1,1444 +1,218 @@
-import { categoryLabel, paymentMethodLabel } from "@/shared/i18n/labels";
-import { getRecurringOccurrenceId, getRecurringOccurrenceValue } from "@/domain/usecases/recurringUtils";
-import NixButton from "@/presentation/components/radix/Button";
-import React, { useState, useMemo, useContext, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
 import {
-  Box,
-  Typography,
-  Paper,
-  TextField,
-  IconButton,
-  Grid,
-  useMediaQuery,
-  useTheme,
-  alpha,
-  Chip,
-  LinearProgress,
-  Tooltip,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TableFooter,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
-  Card,
-  CardContent,
-  Checkbox,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  ToggleButtonGroup,
-  ToggleButton,
-  Divider,
+  Box, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack,
+  Tab, TableCell, TableRow, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from "@mui/material";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import {
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  TrendingUp as TrendingUpIcon,
-  TrendingDown as TrendingDownIcon,
-  Category as CategoryIcon,
-  ArrowBack as ArrowBackIcon,
-  Receipt as ReceiptIcon,
-  CheckCircle as CheckCircleIcon,
-  RadioButtonUnchecked as UnpaidIcon,
-  Edit as EditIcon,
-  MoreVert as MoreVertIcon,
-  Warning as WarningIcon,
-  AccountBalance as BalanceIcon,
-} from "@mui/icons-material";
+import { ArrowBack, Category, MoreVert } from "@mui/icons-material";
+import type { PaymentMethodConfig, Transaction, TransactionType } from "@/domain/entities";
+import { generateRecurringTransactions } from "@/domain/usecases/recurringUtils";
+import { getEffectiveReportDate } from "@/domain/usecases/transactionUtils";
+import { useSettings } from "@/presentation/contexts";
+import NixButton from "@/presentation/components/radix/Button";
+import AutoCategorizationRules from "@/presentation/components/ui/AutoCategorizationRules";
 import PaymentMethodIcon from "@/presentation/components/ui/PaymentMethodIcon";
 import PaymentMethodImagePicker from "@/presentation/components/ui/PaymentMethodImagePicker";
+import TransactionGrid, { sortTransactions, useTransactionGridSort } from "@/presentation/components/ui/TransactionGrid";
+import { OverviewBreakdown, OverviewHeader, overviewPageStyles } from "@/presentation/widgets/FinancialOverview";
+import { OverviewTable, OverviewRowTitle, overviewDesktopCell, overviewMoneyCell } from "@/presentation/widgets/FinancialOverviewTable";
+import { categoryLabel } from "@/shared/i18n/labels";
+import { formatCurrency } from "@/shared/utils/formatters";
 import { extractDominantColor, hashColor } from "@/shared/utils/imageColorUtils";
-import { formatCurrency, formatDate } from "@/shared/utils/formatters";
-import TransactionTags from "@/presentation/components/ui/TransactionTags";
-import {
-  getTableContainerSx,
-  getHeaderCellSx,
-  getRowSx,
-} from "@/shared/utils/tableStyles";
-import {
-  Transaction,
-  TransactionType,
-  ColorConfig,
-  CategoryColors,
-} from "@/domain/entities";
-import { useLayoutSpacing } from "@/presentation/hooks";
-import { getReportDate } from "@/domain/usecases/transactionUtils";
-import { useSettings } from "@/presentation/contexts";
-import EmptyState from "@/presentation/components/ui/EmptyState";
-import AutoCategorizationRules from "@/presentation/components/ui/AutoCategorizationRules";
-
 
 interface CategoriesViewProps {
   transactions: Transaction[];
-  categories: { income: string[]; expense: string[] };
-  categoryColors: CategoryColors;
+  categories: Record<TransactionType, string[]>;
+  paymentMethodConfigs: PaymentMethodConfig[];
   selectedMonth: number;
   selectedYear: number;
-  onDateChange: (month: number, year: number) => void;
   onAddCategory: (type: TransactionType, category: string) => void;
   onRemoveCategory: (type: TransactionType, category: string) => void;
-  onTogglePaid: (id: string, isPaid: boolean) => void;
+  onTogglePaid: (id: string, isPaid: boolean) => Promise<void>;
   onEditTransaction: (transaction: Transaction) => void;
-  onDeleteTransaction: (id: string) => void;
-  initialSelectedCategory?: { name: string; type: TransactionType } | null;
-  onClearInitialCategory?: () => void;
+  onDeleteTransaction: (transaction: Transaction) => void;
 }
 
-interface CategorySummary {
+interface CategorySelection {
   name: string;
   type: TransactionType;
-  total: number;
-  transactionCount: number;
-  colors: ColorConfig;
-  unpaidCount: number;
-  unpaidAmount: number;
 }
 
-const CategoriesView: React.FC<CategoriesViewProps> = ({
-  transactions,
-  categories,
-  categoryColors,
-  selectedMonth,
-  selectedYear,
-  onDateChange,
-  onAddCategory,
-  onRemoveCategory,
-  onTogglePaid,
-  onEditTransaction,
-  onDeleteTransaction,
-  initialSelectedCategory,
-  onClearInitialCategory,
-}) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const { gridSpacing } = useLayoutSpacing();
-  const isDarkMode = theme.palette.mode === "dark";
+interface CategoryRow {
+  name: string;
+  amount: number;
+  count: number;
+}
+
+const money = (cents: number) => formatCurrency(cents / 100);
+
+export default function CategoriesView({
+  transactions, categories, paymentMethodConfigs, selectedMonth, selectedYear,
+  onAddCategory, onRemoveCategory, onTogglePaid, onEditTransaction, onDeleteTransaction,
+}: CategoriesViewProps) {
   const { getCategoryColor, getCategoryImage, updateCategoryImage, updateCategoryColor } = useSettings();
+  const [categoryType, setCategoryType] = useState<TransactionType>("expense");
+  const [selected, setSelected] = useState<CategorySelection | null>(null);
+  const [actions, setActions] = useState<{ anchor: HTMLElement; category: CategorySelection } | null>(null);
+  const [imageTarget, setImageTarget] = useState<CategorySelection | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [addType, setAddType] = useState<TransactionType>("expense");
+  const [name, setName] = useState("");
+  const { sortConfig, handleSort } = useTransactionGridSort();
 
-  const [addCategoryDialogOpen, setAddCategoryDialogOpen] = useState(false);
-  const [addCategoryType, setAddCategoryType] = useState<TransactionType>("expense");
-  const [addCategoryName, setAddCategoryName] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<{
-    name: string;
-    type: TransactionType;
-  } | null>(null);
-
-  const [mobileActionAnchor, setMobileActionAnchor] = useState<{
-    element: HTMLElement | null;
-    transaction: Transaction | null;
-  }>({ element: null, transaction: null });
-
-  const [imagePickerOpen, setImagePickerOpen] = useState(false);
-  const [imagePickerTarget, setImagePickerTarget] = useState<{ type: TransactionType; name: string } | null>(null);
-
-  useEffect(() => {
-    if (initialSelectedCategory) {
-      setSelectedCategory(initialSelectedCategory);
-      onClearInitialCategory?.();
-    }
-  }, [initialSelectedCategory, onClearInitialCategory]);
-
-  // Gera transações recorrentes virtuais
-  const generateRecurringTransactions = useMemo(() => {
-    const virtualTransactions: Transaction[] = [];
-    const targetMonth = selectedMonth + 1;
-    const targetYear = selectedYear;
-
-    transactions?.forEach((t) => {
-      if (!t.isRecurring || !t.frequency) return;
-      if (t.installments && t.installments > 1) return;
-
-      const [origYear, origMonth, origDay] = t.date.split("-").map(Number);
-      const targetDate = new Date(targetYear, targetMonth - 1, 1);
-
-      if (targetDate < new Date(origYear, origMonth - 1, 1)) return;
-
-      const isOriginalMonth =
-        origYear === targetYear && origMonth === targetMonth;
-      if (isOriginalMonth) return;
-
-      let shouldAppear = false;
-
-      if (t.frequency === "monthly") {
-        shouldAppear = true;
-      } else if (t.frequency === "yearly") {
-        shouldAppear = origMonth === targetMonth && targetYear > origYear;
-      }
-
-      if (shouldAppear) {
-        const daysInTargetMonth = new Date(
-          targetYear,
-          targetMonth,
-          0
-        ).getDate();
-        const adjustedDay = Math.min(origDay, daysInTargetMonth);
-        const virtualDate = `${targetYear}-${String(targetMonth).padStart(
-          2,
-          "0"
-        )}-${String(adjustedDay).padStart(2, "0")}`;
-
-        const excludedDates = t.excludedDates || [];
-        if (excludedDates.includes(virtualDate)) return;
-
-        const hasRealInTargetMonth = transactions.some(
-          (tx) =>
-            !tx.isVirtual &&
-            tx.date?.startsWith(
-              `${targetYear}-${String(targetMonth).padStart(2, "0")}`
-            ) &&
-            (tx.recurringGroupId === t.id ||
-              (tx.description === t.description &&
-                tx.category === t.category &&
-                Number(tx.amount) === Number(t.amount) &&
-                tx.type === t.type))
-        );
-        if (hasRealInTargetMonth) return;
-
-        const occurrence = getRecurringOccurrenceValue(t, virtualDate);
-        virtualTransactions.push({
-          ...t,
-          id: getRecurringOccurrenceId(t.id, virtualDate),
-          date: virtualDate,
-          amount: occurrence.amount,
-          isPaid: occurrence.isPaid,
-          isVirtual: true,
-          originalTransactionId: t.id,
-        });
-      }
-    });
-
-    return virtualTransactions;
-  }, [transactions, selectedMonth, selectedYear]);
-
-  // Filtra transações do mês (usa data de relatório)
-  const monthTransactions = useMemo(() => {
-    const baseTransactions = (transactions || []).filter((t) => {
-      const [y, m] = getReportDate(t).split("-");
-      const isCurrentMonth =
-        parseInt(y) === selectedYear && parseInt(m) === selectedMonth + 1;
-
-      if (!isCurrentMonth) return false;
-      if (t.isRecurring && !t.isVirtual && t.excludedDates?.includes(t.date))
-        return false;
-
-      return true;
-    });
-
-    return [...baseTransactions, ...generateRecurringTransactions];
-  }, [
-    transactions,
-    selectedMonth,
-    selectedYear,
-    generateRecurringTransactions,
-  ]);
-
-  // Resumo por categoria
-  const categorySummaries = useMemo(() => {
-    const incomeMap = new Map<string, CategorySummary>();
-    const expenseMap = new Map<string, CategorySummary>();
-
-    // Inicializa com categorias cadastradas
-    (categories?.income || []).forEach((cat) => {
-      const colors = categoryColors.income?.[cat] || hashColor(cat);
-      incomeMap.set(cat, {
-        name: cat,
-        type: "income",
-        total: 0,
-        transactionCount: 0,
-        colors,
-        unpaidCount: 0,
-        unpaidAmount: 0,
-      });
-    });
-    (categories?.expense || []).forEach((cat) => {
-      const colors = categoryColors.expense?.[cat] || hashColor(cat);
-      expenseMap.set(cat, {
-        name: cat,
-        type: "expense",
-        total: 0,
-        transactionCount: 0,
-        colors,
-        unpaidCount: 0,
-        unpaidAmount: 0,
-      });
-    });
-
-    // Processa todas as transações, criando categorias dinamicamente se necessário
-    (monthTransactions || []).forEach((tx) => {
-      const map = tx.type === "income" ? incomeMap : expenseMap;
-
-      // Se a categoria não existe no mapa, cria dinamicamente
-      if (!map.has(tx.category)) {
-        const colors =
-          (tx.type === "income"
-            ? categoryColors.income
-            : categoryColors.expense)?.[tx.category] || hashColor(tx.category);
-        map.set(tx.category, {
-          name: tx.category,
-          type: tx.type,
-          total: 0,
-          transactionCount: 0,
-          colors,
-          unpaidCount: 0,
-          unpaidAmount: 0,
-        });
-      }
-
-      const summary = map.get(tx.category)!;
-      summary.total += tx.amount || 0;
-      summary.transactionCount++;
-      if (!tx.isPaid) {
-        summary.unpaidCount++;
-        summary.unpaidAmount += tx.amount || 0;
-      }
-    });
-
-    return {
-      income: Array.from(incomeMap.values()).sort((a, b) => b.total - a.total),
-      expense: Array.from(expenseMap.values()).sort(
-        (a, b) => b.total - a.total
-      ),
-    };
-  }, [monthTransactions, categories, categoryColors]);
-
-  // Estatísticas
-  const stats = useMemo(() => {
-    const totalIncome = categorySummaries.income.reduce(
-      (sum, s) => sum + s.total,
-      0
+  const month = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
+  const monthLabel = new Date(selectedYear, selectedMonth, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const periodTransactions = useMemo(() => {
+    const projected = generateRecurringTransactions(transactions, { month: selectedMonth, year: selectedYear }, paymentMethodConfigs);
+    return [...transactions, ...projected].filter((tx) =>
+      getEffectiveReportDate(tx, paymentMethodConfigs).slice(0, 7) === month &&
+      !(tx.isRecurring && !tx.isVirtual && tx.excludedDates?.includes(tx.date))
     );
-    const totalExpense = categorySummaries.expense.reduce(
-      (sum, s) => sum + s.total,
-      0
+  }, [transactions, selectedMonth, selectedYear, paymentMethodConfigs, month]);
+
+  const rows = useMemo(() => {
+    const byName = new Map<string, CategoryRow>(
+      categories[categoryType].map((name) => [name, { name, amount: 0, count: 0 }]),
     );
-    const incomeWithActivity = categorySummaries.income.filter(
-      (s) => s.transactionCount > 0
-    ).length;
-    const expenseWithActivity = categorySummaries.expense.filter(
-      (s) => s.transactionCount > 0
-    ).length;
-
-    return {
-      totalIncome,
-      totalExpense,
-      balance: totalIncome - totalExpense,
-      incomeCategories: categories.income.length,
-      expenseCategories: categories.expense.length,
-      incomeWithActivity,
-      expenseWithActivity,
-    };
-  }, [categorySummaries, categories]);
-
-  // Transações da categoria selecionada
-  const selectedCategoryTransactions = useMemo(() => {
-    if (!selectedCategory) return [];
-    return monthTransactions
-      .filter(
-        (tx) =>
-          tx.category === selectedCategory.name &&
-          tx.type === selectedCategory.type
-      )
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [monthTransactions, selectedCategory]);
-
-  const CATEGORIES_VIRTUALIZE_THRESHOLD = 40;
-  const categoryListRef = useRef<HTMLDivElement>(null);
-  const categoryVirtualizer = useVirtualizer({
-    count: selectedCategoryTransactions.length,
-    getScrollElement: () => categoryListRef.current,
-    estimateSize: () => 56,
-    overscan: 5,
-    enabled: selectedCategoryTransactions.length > CATEGORIES_VIRTUALIZE_THRESHOLD,
-  });
-
-  const handleAddCategory = () => {
-    if (addCategoryName.trim()) {
-      onAddCategory(addCategoryType, addCategoryName.trim());
-      setAddCategoryName("");
-      setAddCategoryDialogOpen(false);
+    for (const tx of periodTransactions) {
+      if (tx.type !== categoryType) continue;
+      const row = byName.get(tx.category) ?? { name: tx.category, amount: 0, count: 0 };
+      row.amount += Math.round(tx.amount * 100);
+      row.count += 1;
+      byName.set(row.name, row);
     }
+    return [...byName.values()].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, "pt-BR"));
+  }, [categories, categoryType, periodTransactions]);
+  const total = rows.reduce((sum, row) => sum + row.amount, 0);
+  const isExpense = categoryType === "expense";
+  const typeLabel = isExpense ? "Despesas" : "Receitas";
+  const detail = useMemo(() => selected
+    ? sortTransactions(periodTransactions.filter((tx) => tx.type === selected.type && tx.category === selected.name), sortConfig)
+    : [], [selected, periodTransactions, sortConfig]);
+
+  const openCategory = (name: string) => setSelected({ name, type: categoryType });
+  const closeAdd = () => {
+    setIsAdding(false);
+    setName("");
+  };
+  const addCategory = () => {
+    if (!name.trim()) return;
+    onAddCategory(addType, name.trim());
+    setCategoryType(addType);
+    closeAdd();
   };
 
-  // =============================================
-  // CATEGORY CARD COMPONENT
-  // =============================================
-  const renderCategoryCard = (summary: CategorySummary, total: number) => {
-    const percentage = total > 0 ? (summary.total / total) * 100 : 0;
-    const isIncome = summary.type === "income";
-    const colors = summary.colors;
-
+  if (selected) {
+    const balance = detail.reduce((sum, tx) => sum + Math.round(tx.amount * 100), 0) / 100;
     return (
-      <Grid key={summary.name} size={{ xs: 12, sm: 6, lg: 4 }}>
-        <Paper
-          elevation={0}
-          onClick={() => setSelectedCategory({ name: summary.name, type: summary.type })}
-          sx={{
-            p: isMobile ? "12px" : "16px",
-            cursor: "pointer",
-            display: "flex",
-            flexDirection: "column",
-            height: "100%",
-            borderRadius: "14px",
-            background: isDarkMode ? alpha(theme.palette.background.paper, 0.8) : "#ffffff",
-            border: `1px solid ${isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)}`,
-            boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)",
-            transition: "all 0.2s ease-in-out",
-            "&:hover": {
-              transform: "translateY(-2px)",
-              boxShadow: `0 10px 28px -6px ${alpha(colors.primary, 0.25)}`,
-            },
-          }}
-        >
-          {/* Header */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: isMobile ? 1 : 1.25, mb: isMobile ? "6px" : "10px" }}>
-            <Box
-              sx={{
-                width: isMobile ? 32 : 40,
-                height: isMobile ? 32 : 40,
-                borderRadius: "10px",
-                display: "grid",
-                placeItems: "center",
-                bgcolor: alpha(colors.primary, 0.15),
-                color: colors.primary,
-                flexShrink: 0,
-                overflow: "hidden",
-              }}
-            >
-              <PaymentMethodIcon
-                imageUrl={getCategoryImage(isIncome ? "income" : "expense", summary.name)}
-                colors={colors}
-                size={isMobile ? 32 : 40}
-                borderRadius={isMobile ? "10px" : "12px"}
-                iconSize={isMobile ? 15 : 18}
-              />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
-                <Typography
-                  fontWeight={700}
-                  sx={{
-                    fontSize: isMobile ? 13 : 14,
-                    lineHeight: 1.2,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {categoryLabel(summary.name)}
-                </Typography>
-                <Chip
-                  label={`${summary.transactionCount}`}
-                  size="small"
-                  sx={{
-                    height: 16,
-                    fontSize: 9.5,
-                    fontWeight: 700,
-                    borderRadius: "5px",
-                    bgcolor: alpha(colors.primary, 0.12),
-                    color: colors.primary,
-                    "& .MuiChip-label": { px: 0.5 },
-                  }}
-                />
-              </Box>
-              <Typography sx={{ fontSize: 10.5, color: "text.secondary", mt: "1px" }}>
-                {summary.transactionCount === 1 ? "transação" : "transações"}
-              </Typography>
-            </Box>
+      <Box sx={overviewPageStyles}>
+        <Stack direction="row" gap={1} alignItems="center">
+          <IconButton aria-label="Voltar às categorias" onClick={() => setSelected(null)}><ArrowBack /></IconButton>
+          <Box>
+            <Typography component="h1" variant="h5" fontWeight={700}>{categoryLabel(selected.name)}</Typography>
+            <Typography variant="body2" color="text.secondary">Transações de {monthLabel}</Typography>
           </Box>
-
-          {/* Amount & Percentage Horizontally on Mobile */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", mb: isMobile ? "6px" : "10px" }}>
-            <Typography sx={{ fontSize: isMobile ? 15.5 : 18, fontWeight: 700, letterSpacing: "-0.02em" }}>
-              {formatCurrency(summary.total)}
-            </Typography>
-            {isMobile && (
-              <Typography sx={{ fontSize: 11, color: "text.secondary" }}>
-                {percentage.toFixed(0)}% do total
-              </Typography>
-            )}
-          </Box>
-
-          {/* Progress bar */}
-          <Box sx={{ height: isMobile ? 4 : 6, borderRadius: "99px", bgcolor: alpha(colors.primary, 0.12), overflow: "hidden", mb: "8px" }}>
-            <Box sx={{ height: "100%", borderRadius: "99px", width: `${Math.min(percentage, 100)}%`, bgcolor: colors.primary, transition: "width 0.3s" }} />
-          </Box>
-
-          {/* Footer */}
-          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            {!isMobile && (
-              <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>
-                {percentage.toFixed(0)}% do total
-              </Typography>
-            )}
-            {isMobile && <Box />}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
-              <Tooltip title="Editar imagem">
-                <IconButton
-                  size="small"
-                  onClick={(e) => { e.stopPropagation(); setImagePickerTarget({ type: summary.type, name: summary.name }); setImagePickerOpen(true); }}
-                  sx={{ color: "text.secondary", "&:hover": { color: "primary.main", bgcolor: alpha(theme.palette.primary.main, 0.08) } }}
-                >
-                  <EditIcon sx={{ fontSize: 13 }} />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title="Excluir categoria">
-                <IconButton
-                  size="small"
-                  onClick={(e) => { e.stopPropagation(); onRemoveCategory(summary.type, summary.name); }}
-                  sx={{ color: "text.secondary", "&:hover": { color: "error.main", bgcolor: alpha(theme.palette.error.main, 0.08) } }}
-                >
-                  <DeleteIcon sx={{ fontSize: 13 }} />
-                </IconButton>
-              </Tooltip>
-              <Button
-                size="small"
-                onClick={(e) => { e.stopPropagation(); setSelectedCategory({ name: summary.name, type: summary.type }); }}
-                sx={{
-                  color: "text.secondary",
-                  textTransform: "none",
-                  fontWeight: 600,
-                  fontSize: 11.5,
-                  px: 0.75,
-                  py: 0.25,
-                  borderRadius: "6px",
-                  minWidth: 0,
-                  "&:hover": { bgcolor: alpha(colors.primary, 0.08), color: colors.primary },
-                }}
-              >
-                Detalhes
-              </Button>
-            </Box>
-          </Box>
-        </Paper>
-      </Grid>
-    );
-  };
-
-  // =============================================
-  // DETAIL VIEW
-  // =============================================
-  if (selectedCategory) {
-    const categoryColors2 = getCategoryColor(
-      selectedCategory.type,
-      selectedCategory.name
-    );
-    const isIncome = selectedCategory.type === "income";
-    const accentColor = isIncome ? "#059669" : "#DC2626";
-    const categoryTotal = selectedCategoryTransactions.reduce(
-      (sum, tx) => sum + (tx.amount || 0),
-      0
-    );
-
-    const unpaidTransactions = selectedCategoryTransactions.filter(
-      (tx) => !tx.isPaid
-    );
-    const unpaidCount = unpaidTransactions.length;
-    const unpaidAmount = unpaidTransactions
-      .filter((tx) => tx.type === "expense")
-      .reduce((sum, tx) => sum + (tx.amount || 0), 0);
-
-    return (
-      <Box
-        sx={{ display: "flex", flexDirection: "column", gap: isMobile ? 2 : 3, px: { xs: 0, md: "28px" }, pt: { xs: 0, md: "24px" }, pb: { xs: 0, md: "60px" } }}
-      >
-        {/* Header */}
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
-            justifyContent: "space-between",
-            alignItems: { xs: "flex-start", sm: "center" },
-            gap: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <IconButton
-              onClick={() => setSelectedCategory(null)}
-              sx={{
-                border: 1,
-                borderColor: "divider",
-                borderRadius: "10px",
-              }}
-            >
-              <ArrowBackIcon />
-            </IconButton>
-            <Box
-              sx={{
-                p: 1,
-                borderRadius: "12px",
-                background: `linear-gradient(135deg, ${categoryColors2.primary}, ${categoryColors2.secondary})`,
-                display: "flex",
-              }}
-            >
-              {isIncome ? (
-                <TrendingUpIcon sx={{ color: "#fff" }} />
-              ) : (
-                <TrendingDownIcon sx={{ color: "#fff" }} />
-              )}
-            </Box>
-            <Box>
-              <Typography variant={isMobile ? "h6" : "h5"} fontWeight="bold">
-                {selectedCategory.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {isIncome ? "Categoria de receita" : "Categoria de despesa"}
-              </Typography>
-            </Box>
-          </Box>
-
-        </Box>
-
-        {/* Summary Cards */}
-        <Grid container spacing={gridSpacing}>
-          <Grid size={{ xs: 6, md: 4 }}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: isMobile ? 1.5 : 2,
-                borderRadius: "16px",
-                border: `1px solid ${
-                  isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)
-                }`,
-                background: isDarkMode
-                  ? `linear-gradient(135deg, ${alpha(
-                      theme.palette.background.paper,
-                      0.7
-                    )} 0%, ${alpha(theme.palette.background.paper, 0.5)} 100%)`
-                  : `linear-gradient(135deg, ${alpha(
-                      "#FFFFFF",
-                      0.8
-                    )} 0%, ${alpha("#FFFFFF", 0.6)} 100%)`,
-                backdropFilter: "blur(16px)",
-              }}
-            >
-              <Box
-                sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}
-              >
-                {isIncome ? (
-                  <TrendingUpIcon sx={{ color: accentColor, fontSize: 20 }} />
-                ) : (
-                  <TrendingDownIcon sx={{ color: accentColor, fontSize: 20 }} />
-                )}
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Total no Mês
-                </Typography>
-              </Box>
-              <Typography
-                variant={isMobile ? "body1" : "h6"}
-                fontWeight={700}
-                color={accentColor}
-              >
-                {isIncome ? "+" : "-"}
-                {formatCurrency(categoryTotal)}
-              </Typography>
-            </Paper>
-          </Grid>
-
-          <Grid size={{ xs: 6, md: 4 }}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: isMobile ? 1.5 : 2,
-                borderRadius: "16px",
-                border: `1px solid ${
-                  isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)
-                }`,
-                background: isDarkMode
-                  ? `linear-gradient(135deg, ${alpha(
-                      theme.palette.background.paper,
-                      0.7
-                    )} 0%, ${alpha(theme.palette.background.paper, 0.5)} 100%)`
-                  : `linear-gradient(135deg, ${alpha(
-                      "#FFFFFF",
-                      0.8
-                    )} 0%, ${alpha("#FFFFFF", 0.6)} 100%)`,
-                backdropFilter: "blur(16px)",
-              }}
-            >
-              <Box
-                sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}
-              >
-                <ReceiptIcon
-                  sx={{ color: theme.palette.primary.main, fontSize: 20 }}
-                />
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Transações
-                </Typography>
-              </Box>
-              <Typography variant={isMobile ? "body1" : "h6"} fontWeight={700}>
-                {selectedCategoryTransactions.length}
-              </Typography>
-            </Paper>
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: isMobile ? 1.5 : 2,
-                borderRadius: "16px",
-                background:
-                  unpaidCount > 0
-                    ? `linear-gradient(135deg, #f59e0b 0%, #d97706 100%)`
-                    : `linear-gradient(135deg, #059669 0%, #047857 100%)`,
-                boxShadow: `0 8px 32px -8px ${alpha(
-                  unpaidCount > 0 ? "#f59e0b" : "#059669",
-                  0.4
-                )}`,
-              }}
-            >
-              <Box
-                sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}
-              >
-                {unpaidCount > 0 ? (
-                  <WarningIcon
-                    sx={{ color: alpha("#FFFFFF", 0.9), fontSize: 20 }}
-                  />
-                ) : (
-                  <CheckCircleIcon
-                    sx={{ color: alpha("#FFFFFF", 0.9), fontSize: 20 }}
-                  />
-                )}
-                <Typography
-                  variant="caption"
-                  sx={{ color: alpha("#FFFFFF", 0.8) }}
-                  fontWeight={600}
-                >
-                  Status
-                </Typography>
-              </Box>
-              <Typography
-                variant={isMobile ? "body1" : "h6"}
-                fontWeight={700}
-                color="#FFFFFF"
-              >
-                {unpaidCount > 0
-                  ? `${unpaidCount} pendente${unpaidCount > 1 ? "s" : ""}`
-                  : "Tudo em dia!"}
-              </Typography>
-              {unpaidAmount > 0 && (
-                <Typography
-                  variant="caption"
-                  sx={{ color: alpha("#FFFFFF", 0.7) }}
-                >
-                  {formatCurrency(unpaidAmount)} a pagar
-                </Typography>
-              )}
-            </Paper>
-          </Grid>
-        </Grid>
-
-        {/* Transactions */}
-        {isMobile ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            {selectedCategoryTransactions.length > 0 ? (
-              selectedCategoryTransactions.map((tx) => (
-                <Card
-                  key={tx.id}
-                  elevation={0}
-                  sx={{
-                    position: "relative",
-                    overflow: "hidden",
-                    opacity: tx.isPaid !== false ? 0.6 : 1,
-                    background: isDarkMode
-                      ? `linear-gradient(135deg, ${alpha(
-                          theme.palette.background.paper,
-                          0.7
-                        )} 0%, ${alpha(
-                          theme.palette.background.paper,
-                          0.5
-                        )} 100%)`
-                      : `linear-gradient(135deg, ${alpha(
-                          "#FFFFFF",
-                          0.85
-                        )} 0%, ${alpha("#FFFFFF", 0.65)} 100%)`,
-                    backdropFilter: "blur(12px)",
-                    border: `1px solid ${
-                      isDarkMode
-                        ? alpha("#FFFFFF", 0.06)
-                        : alpha("#000000", 0.05)
-                    }`,
-                    borderLeft: `3px solid ${accentColor}`,
-                    borderRadius: "14px",
-                  }}
-                >
-                  <CardContent
-                    sx={{
-                      p: 1.5,
-                      "&:last-child": { pb: 1.5 },
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 1,
-                    }}
-                  >
-                    <Checkbox
-                      checked={tx.isPaid !== false}
-                      onChange={(e) =>
-                        onTogglePaid(
-                          tx.id,
-                          e.target.checked
-                        )
-                      }
-                      size="small"
-                      color={isIncome ? "success" : "error"}
-                      sx={{ mt: -0.5, ml: -1 }}
-                    />
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: "10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                        background: `linear-gradient(135deg, ${alpha(
-                          accentColor,
-                          0.2
-                        )} 0%, ${alpha(accentColor, 0.1)} 100%)`,
-                      }}
-                    >
-                      {isIncome ? (
-                        <TrendingUpIcon
-                          sx={{ fontSize: 16, color: accentColor }}
-                        />
-                      ) : (
-                        <TrendingDownIcon
-                          sx={{ fontSize: 16, color: accentColor }}
-                        />
-                      )}
-                    </Box>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
-                          gap: 1,
-                        }}
-                      >
-                        <Typography
-                          variant="body2"
-                          fontWeight={600}
-                          sx={{
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {tx.description}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          fontWeight={700}
-                          color={isIncome ? "success.main" : "error.main"}
-                          sx={{ flexShrink: 0 }}
-                        >
-                          {isIncome ? "+" : "-"}{" "}
-                          {formatCurrency(tx.amount || 0)}
-                        </Typography>
-                      </Box>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1,
-                          mt: 0.5,
-                        }}
-                      >
-                        <Typography variant="caption" color="text.secondary">
-                          {formatDate(tx.date)}
-                        </Typography>
-                        <Typography variant="caption" color="text.disabled">
-                          •
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {paymentMethodLabel(tx.paymentMethod)}
-                        </Typography>
-                      </Box>
-                      <TransactionTags transaction={tx} />
-                    </Box>
-                    <IconButton
-                      size="small"
-                      onClick={(e) =>
-                        setMobileActionAnchor({
-                          element: e.currentTarget,
-                          transaction: tx,
-                        })
-                      }
-                      sx={{ color: "text.secondary", mt: -0.5, mr: -1 }}
-                    >
-                      <MoreVertIcon fontSize="small" />
-                    </IconButton>
-                  </CardContent>
-                </Card>
-              ))
-            ) : (
-              <EmptyState
-                type="transactions"
-                title="Nenhuma transação nesta categoria"
-                description="Nenhuma transação registrada nesta categoria"
-                compact
-              />
-            )}
-          </Box>
-        ) : (
-          <Box
-            ref={categoryListRef}
-            sx={
-              selectedCategoryTransactions.length >
-              CATEGORIES_VIRTUALIZE_THRESHOLD
-                ? { maxHeight: 480, overflow: "auto" }
-                : undefined
-            }
-          >
-          <TableContainer
-            component={Paper}
-            sx={getTableContainerSx(theme, isDarkMode)}
-          >
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={getHeaderCellSx(theme, isDarkMode)}>
-                    Data
-                  </TableCell>
-                  <TableCell sx={getHeaderCellSx(theme, isDarkMode)}>
-                    Descrição
-                  </TableCell>
-                  <TableCell sx={getHeaderCellSx(theme, isDarkMode)}>
-                    Método
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      ...getHeaderCellSx(theme, isDarkMode),
-                      textAlign: "center",
-                    }}
-                  >
-                    Status
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      ...getHeaderCellSx(theme, isDarkMode),
-                      textAlign: "right",
-                    }}
-                  >
-                    Valor
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      ...getHeaderCellSx(theme, isDarkMode),
-                      textAlign: "center",
-                    }}
-                  >
-                    Ações
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {selectedCategoryTransactions.length > 0 ? (
-                  selectedCategoryTransactions.map((tx, index) => (
-                    <TableRow
-                      key={tx.id}
-                      sx={{
-                        ...getRowSx(theme, isDarkMode, index),
-                        opacity: tx.isPaid ? 0.7 : 1,
-                      }}
-                    >
-                      <TableCell sx={{ fontFamily: "monospace", fontSize: 12 }}>
-                        {formatDate(tx.date)}
-                      </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: "flex", flexDirection: "column" }}>
-                          <Typography
-                            variant="body2"
-                            fontWeight={500}
-                            sx={{
-                              textDecoration: tx.isPaid
-                                ? "line-through"
-                                : "none",
-                            }}
-                          >
-                            {tx.description}
-                          </Typography>
-                          <TransactionTags
-                            transaction={tx}
-                            showShared={false}
-                          />
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={paymentMethodLabel(tx.paymentMethod)}
-                          size="small"
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell sx={{ textAlign: "center" }}>
-                        <Tooltip
-                          title={
-                            tx.isPaid
-                              ? "Marcar como não pago"
-                              : "Marcar como pago"
-                          }
-                        >
-                          <IconButton
-                            size="small"
-                            onClick={() => onTogglePaid(tx.id, !tx.isPaid)}
-                            sx={{
-                              color: tx.isPaid ? "#10b981" : "text.disabled",
-                            }}
-                          >
-                            {tx.isPaid ? (
-                              <CheckCircleIcon fontSize="small" />
-                            ) : (
-                              <UnpaidIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell
-                        sx={{
-                          textAlign: "right",
-                          fontFamily: "monospace",
-                          fontWeight: 600,
-                          color: accentColor,
-                        }}
-                      >
-                        {isIncome ? "+" : "-"}
-                        {formatCurrency(tx.amount || 0)}
-                      </TableCell>
-                      <TableCell sx={{ textAlign: "center" }}>
-                        <Tooltip title="Editar">
-                          <IconButton
-                            size="small"
-                            onClick={() => onEditTransaction(tx)}
-                            color="primary"
-                          >
-                            <EditIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        {!tx.isVirtual && (
-                          <Tooltip title="Excluir">
-                            <IconButton
-                              size="small"
-                              onClick={() => onDeleteTransaction(tx.id)}
-                              color="error"
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} sx={{ textAlign: "center", py: 6 }}>
-                      <EmptyState
-                        type="transactions"
-                        title="Nenhuma transação nesta categoria"
-                        description="Nenhuma transação registrada nesta categoria"
-                        compact
-                      />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-              {selectedCategoryTransactions.length > 0 && (
-                <TableFooter>
-                  <TableRow sx={{ bgcolor: "action.hover" }}>
-                    <TableCell
-                      colSpan={4}
-                      sx={{ textAlign: "right", fontWeight: 600 }}
-                    >
-                      Total ({selectedCategoryTransactions.length} transações):
-                    </TableCell>
-                    <TableCell
-                      sx={{
-                        textAlign: "right",
-                        fontFamily: "monospace",
-                        fontWeight: 600,
-                        color: accentColor,
-                      }}
-                    >
-                      {isIncome ? "+" : "-"}
-                      {formatCurrency(categoryTotal)}
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableFooter>
-              )}
-            </Table>
-          </TableContainer>
-          </Box>
-        )}
-
-        {/* Mobile Menu */}
-        <Menu
-          anchorEl={mobileActionAnchor.element}
-          open={Boolean(mobileActionAnchor.element)}
-          onClose={() =>
-            setMobileActionAnchor({ element: null, transaction: null })
-          }
-        >
-          <MenuItem
-            onClick={() => {
-              if (mobileActionAnchor.transaction)
-                onEditTransaction(mobileActionAnchor.transaction);
-              setMobileActionAnchor({ element: null, transaction: null });
-            }}
-          >
-            <ListItemIcon>
-              <EditIcon fontSize="small" color="primary" />
-            </ListItemIcon>
-            <ListItemText>Editar</ListItemText>
-          </MenuItem>
-          {!mobileActionAnchor.transaction?.isVirtual && (
-            <MenuItem
-              onClick={() => {
-                if (mobileActionAnchor.transaction)
-                  onDeleteTransaction(mobileActionAnchor.transaction.id);
-                setMobileActionAnchor({ element: null, transaction: null });
-              }}
-            >
-              <ListItemIcon>
-                <DeleteIcon fontSize="small" color="error" />
-              </ListItemIcon>
-              <ListItemText>Excluir</ListItemText>
-            </MenuItem>
-          )}
-        </Menu>
+        </Stack>
+        <TransactionGrid
+          rows={detail} periodTransactions={detail} paymentMethodConfigs={paymentMethodConfigs}
+          balance={selected.type === "expense" ? -balance : balance} sortConfig={sortConfig} onSort={handleSort}
+          onEdit={onEditTransaction} onDelete={onDeleteTransaction} onTogglePaid={onTogglePaid}
+        />
       </Box>
     );
   }
 
-  // =============================================
-  // MAIN VIEW
-  // =============================================
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: isMobile ? 2 : 3,
-        px: { xs: 0, md: "28px" },
-        pt: { xs: 0, md: "24px" },
-        pb: { xs: "140px", md: "60px" },
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          flexWrap: "wrap",
-          gap: "14px",
-          mb: "22px",
-        }}
-      >
-        <Box>
-          <Typography sx={{ fontSize: { xs: 20, md: 26 }, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Categorias
-          </Typography>
-          <Typography sx={{ color: "text.secondary", fontSize: 13.5, mt: "4px" }}>
-            Gerencie suas categorias de receitas e despesas
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setAddCategoryDialogOpen(true)}
-          sx={{ borderRadius: "10px", textTransform: "none", fontWeight: 600 }}
-        >
-          Nova categoria
-        </Button>
-      </Box>
-
-      {/* Summary Cards — income tinted + expense tinted (2-col wide) */}
-      <Grid container spacing={gridSpacing}>
-        {/* Income total */}
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <Paper
-            elevation={0}
-            sx={{
-              p: isMobile ? "12px" : "18px",
-              borderRadius: "14px",
-              border: `1px solid ${alpha("#10b981", 0.2)}`,
-              background: isDarkMode
-                ? `linear-gradient(135deg, ${alpha("#10b981", 0.1)} 0%, transparent 100%)`
-                : `linear-gradient(135deg, ${alpha("#10b981", 0.05)} 0%, transparent 100%)`,
-              boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)",
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: isMobile ? 1.25 : 1.5 }}>
-              <Box
-                sx={{
-                  width: isMobile ? 34 : 40,
-                  height: isMobile ? 34 : 40,
-                  borderRadius: "10px",
-                  display: "grid",
-                  placeItems: "center",
-                  bgcolor: alpha("#10b981", 0.18),
-                  color: "#10b981",
-                  flexShrink: 0,
-                }}
-              >
-                <TrendingUpIcon sx={{ fontSize: isMobile ? 15 : 18 }} />
-              </Box>
-              <Box>
-                <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                  Receita
-                </Typography>
-                <Typography sx={{ fontSize: isMobile ? 18 : 22, fontWeight: 700, letterSpacing: "-0.02em", color: "#10b981" }}>
-                  {formatCurrency(stats.totalIncome)}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: isMobile ? 10.5 : 12 }}>
-                  {stats.incomeWithActivity} de {stats.incomeCategories} categorias · {categorySummaries.income.reduce((s, c) => s + c.transactionCount, 0)} transações
-                </Typography>
-              </Box>
-            </Box>
-          </Paper>
-        </Grid>
-
-        {/* Expense total */}
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <Paper
-            elevation={0}
-            sx={{
-              p: isMobile ? "12px" : "18px",
-              borderRadius: "14px",
-              border: `1px solid ${alpha("#ef4444", 0.2)}`,
-              background: isDarkMode
-                ? `linear-gradient(135deg, ${alpha("#ef4444", 0.1)} 0%, transparent 100%)`
-                : `linear-gradient(135deg, ${alpha("#ef4444", 0.05)} 0%, transparent 100%)`,
-              boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)",
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: isMobile ? 1.25 : 1.5 }}>
-              <Box
-                sx={{
-                  width: isMobile ? 34 : 40,
-                  height: isMobile ? 34 : 40,
-                  borderRadius: "10px",
-                  display: "grid",
-                  placeItems: "center",
-                  bgcolor: alpha("#ef4444", 0.18),
-                  color: "#ef4444",
-                  flexShrink: 0,
-                }}
-              >
-                <TrendingDownIcon sx={{ fontSize: isMobile ? 15 : 18 }} />
-              </Box>
-              <Box>
-                <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-                  Despesas
-                </Typography>
-                <Typography sx={{ fontSize: isMobile ? 18 : 22, fontWeight: 700, letterSpacing: "-0.02em", color: "#ef4444" }}>
-                  {formatCurrency(stats.totalExpense)}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: isMobile ? 10.5 : 12 }}>
-                  {stats.expenseWithActivity} de {stats.expenseCategories} categorias · {categorySummaries.expense.reduce((s, c) => s + c.transactionCount, 0)} transações
-                </Typography>
-              </Box>
-            </Box>
-          </Paper>
-        </Grid>
-      </Grid>
-
-
-      {/* Income Section */}
-      <Box>
-        <Paper
-          elevation={0}
-          sx={{
-            p: isMobile ? 1.5 : 2,
-            borderRadius: "16px",
-            border: `1px solid ${alpha("#059669", 0.2)}`,
-            background: isDarkMode
-              ? `linear-gradient(135deg, ${alpha("#059669", 0.1)} 0%, ${alpha("#059669", 0.05)} 100%)`
-              : `linear-gradient(135deg, ${alpha("#059669", 0.08)} 0%, ${alpha("#059669", 0.02)} 100%)`,
-            mb: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <Box sx={{ p: 1, borderRadius: "12px", background: "linear-gradient(135deg, #059669, #047857)", display: "flex" }}>
-              <TrendingUpIcon sx={{ color: "#fff" }} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle1" fontWeight={600} color="#059669">Receita</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {categorySummaries.income.filter((s) => s.transactionCount > 0).length} ativas de {categorySummaries.income.length}
-              </Typography>
-            </Box>
-            <Typography variant="h6" fontWeight={700} color="#059669" sx={{ ml: "auto" }}>
-              {formatCurrency(stats.totalIncome)}
-            </Typography>
-          </Box>
-        </Paper>
-
-        {categorySummaries.income.length === 0 ? (
-          <EmptyState
-            type="transactions"
-            title="Nenhuma categoria de receita"
-            description="Selecione Nova categoria para adicionar"
-            compact
-          />
-        ) : (
-          <Grid container spacing={gridSpacing}>
-            {categorySummaries.income.map((summary) => renderCategoryCard(summary, stats.totalIncome))}
-          </Grid>
+    <Box sx={overviewPageStyles}>
+      <OverviewHeader title="Categorias" description="Receitas e despesas por categoria"
+        actionLabel="Nova categoria" onAdd={() => { setAddType(categoryType); setIsAdding(true); }} />
+      <Tabs value={categoryType} onChange={(_, type: TransactionType) => setCategoryType(type)} aria-label="Tipo de categoria">
+        <Tab value="expense" label="Despesas" />
+        <Tab value="income" label="Receitas" />
+      </Tabs>
+      <OverviewBreakdown
+        data={rows.map((row) => ({
+          id: row.name, label: categoryLabel(row.name), value: row.amount / 100,
+          color: getCategoryColor(categoryType, row.name).primary,
+        }))}
+        total={total / 100} title={`Distribuição de ${typeLabel.toLowerCase()}`}
+        description={monthLabel} comparisonTitle={`${typeLabel} por categoria`}
+        comparisonDescription={`Total por categoria em ${monthLabel}`}
+        emptyMessage={`Sem ${typeLabel.toLowerCase()} no período.`} valueLabel="Total no mês"
+        renderInsight={(label, share) => <><strong>{label}</strong> representa {share} do total do mês.</>}
+      />
+      <OverviewTable
+        title={`Categorias de ${isExpense ? "despesa" : "receita"}`} description={monthLabel}
+        icon={<Category fontSize="small" />} filters={null} filterKey={`${month}-${categoryType}`}
+        rows={rows} emptyMessage="Nenhuma categoria cadastrada."
+        columns={[
+          { title: "Categoria", sortBy: (row) => categoryLabel(row.name) },
+          { title: "Total", sortBy: (row) => row.amount },
+          { title: "Transações", desktopOnly: true, sortBy: (row) => row.count },
+          { title: "Ações" },
+        ]}
+        renderRow={(row, index) => (
+          <TableRow key={row.name} className="overview-row" data-striped={index % 2 === 1}>
+            <TableCell className="overview-cell">
+              <OverviewRowTitle
+                icon={<PaymentMethodIcon size={28} borderRadius="8px" iconSize={14}
+                  imageUrl={getCategoryImage(categoryType, row.name)} colors={getCategoryColor(categoryType, row.name)} />}
+                title={categoryLabel(row.name)}
+                subtitle=""
+                mobileDetail={row.count === 1 ? "1 transação" : `${row.count} transações`}
+                onClick={() => openCategory(row.name)}
+              />
+            </TableCell>
+            <TableCell className="overview-cell" sx={overviewMoneyCell}>{money(row.amount)}</TableCell>
+            <TableCell className="overview-cell" sx={overviewDesktopCell}>{row.count}</TableCell>
+            <TableCell className="overview-cell" align="right">
+              <IconButton size="small" aria-label={`Ações de ${categoryLabel(row.name)}`}
+                onClick={(event) => setActions({ anchor: event.currentTarget, category: { name: row.name, type: categoryType } })}>
+                <MoreVert fontSize="small" />
+              </IconButton>
+            </TableCell>
+          </TableRow>
         )}
-      </Box>
+      />
 
-      <Divider sx={{ opacity: 0.4 }} />
+      <Menu anchorEl={actions?.anchor} open={actions !== null} onClose={() => setActions(null)}>
+        <MenuItem onClick={() => { setImageTarget(actions?.category ?? null); setActions(null); }}>Editar imagem</MenuItem>
+        <MenuItem onClick={() => {
+          if (actions) onRemoveCategory(actions.category.type, actions.category.name);
+          setActions(null);
+        }}>Excluir categoria</MenuItem>
+      </Menu>
 
-      {/* Expense Section */}
-      <Box>
-        <Paper
-          elevation={0}
-          sx={{
-            p: isMobile ? 1.5 : 2,
-            borderRadius: "16px",
-            border: `1px solid ${alpha("#DC2626", 0.2)}`,
-            background: isDarkMode
-              ? `linear-gradient(135deg, ${alpha("#DC2626", 0.1)} 0%, ${alpha("#DC2626", 0.05)} 100%)`
-              : `linear-gradient(135deg, ${alpha("#DC2626", 0.08)} 0%, ${alpha("#DC2626", 0.02)} 100%)`,
-            mb: 2,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <Box sx={{ p: 1, borderRadius: "12px", background: "linear-gradient(135deg, #DC2626, #b91c1c)", display: "flex" }}>
-              <TrendingDownIcon sx={{ color: "#fff" }} />
-            </Box>
-            <Box>
-              <Typography variant="subtitle1" fontWeight={600} color="#DC2626">Despesas</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {categorySummaries.expense.filter((s) => s.transactionCount > 0).length} ativas de {categorySummaries.expense.length}
-              </Typography>
-            </Box>
-            <Typography variant="h6" fontWeight={700} color="#DC2626" sx={{ ml: "auto" }}>
-              {formatCurrency(stats.totalExpense)}
-            </Typography>
-          </Box>
-        </Paper>
+      <AutoCategorizationRules categories={categories} />
 
-        {categorySummaries.expense.length === 0 ? (
-          <EmptyState
-            type="transactions"
-            title="Nenhuma categoria de despesa"
-            description="Selecione Nova categoria para adicionar"
-            compact
-          />
-        ) : (
-          <Grid container spacing={gridSpacing}>
-            {categorySummaries.expense.map((summary) => renderCategoryCard(summary, stats.totalExpense))}
-          </Grid>
-        )}
-      </Box>
-
-
-      {/* Auto-Categorização */}
-      <Box
-        sx={{
-          p: isMobile ? 2 : 3,
-          borderRadius: "20px",
-          border: `1px solid ${theme.palette.divider}`,
-          background: theme.palette.mode === "dark"
-            ? `rgba(255,255,255,0.02)`
-            : `rgba(255,255,255,0.8)`,
-          backdropFilter: "blur(12px)",
-        }}
-      >
-        <AutoCategorizationRules categories={categories} />
-      </Box>
-
-      {/* Add Category Dialog */}
-      <Dialog
-        open={addCategoryDialogOpen}
-        onClose={() => { setAddCategoryDialogOpen(false); setAddCategoryName(""); }}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>Nova categoria</DialogTitle>
+      <Dialog open={isAdding} onClose={closeAdd} maxWidth="xs" fullWidth aria-labelledby="new-category-title">
+        <DialogTitle id="new-category-title">Nova categoria</DialogTitle>
         <DialogContent>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-            <ToggleButtonGroup
-              value={addCategoryType}
-              exclusive
-              onChange={(_, v) => v && setAddCategoryType(v)}
-              fullWidth
-              size="small"
-            >
-              <ToggleButton value="income" sx={{ borderRadius: "10px 0 0 10px", fontWeight: 600, textTransform: "none" }}>
-                <TrendingUpIcon sx={{ mr: 1, fontSize: 18, color: addCategoryType === "income" ? "#059669" : "text.secondary" }} />
-                Receita
-              </ToggleButton>
-              <ToggleButton value="expense" sx={{ borderRadius: "0 10px 10px 0", fontWeight: 600, textTransform: "none" }}>
-                <TrendingDownIcon sx={{ mr: 1, fontSize: 18, color: addCategoryType === "expense" ? "#DC2626" : "text.secondary" }} />
-                Despesa
-              </ToggleButton>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <ToggleButtonGroup value={addType} exclusive onChange={(_, value: TransactionType | null) => value && setAddType(value)} fullWidth size="small">
+              <ToggleButton value="income">Receita</ToggleButton>
+              <ToggleButton value="expense">Despesa</ToggleButton>
             </ToggleButtonGroup>
-            <TextField
-              autoFocus
-              fullWidth
-              size="small"
-              label="Nome da categoria"
-              value={addCategoryName}
-              onChange={(e) => setAddCategoryName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }}
-            />
-          </Box>
+            <TextField autoFocus fullWidth size="small" label="Nome da categoria" value={name}
+              onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && addCategory()} />
+          </Stack>
         </DialogContent>
         <DialogActions>
-          <NixButton variant="soft" color="gray" onClick={() => { setAddCategoryDialogOpen(false); setAddCategoryName(""); }}>
-            Cancelar
-          </NixButton>
-          <NixButton
-            variant="solid"
-            onClick={handleAddCategory}
-            disabled={!addCategoryName.trim()}
-          >
-            Adicionar
-          </NixButton>
+          <NixButton variant="soft" color="gray" onClick={closeAdd}>Cancelar</NixButton>
+          <NixButton onClick={addCategory} disabled={!name.trim()}>Adicionar</NixButton>
         </DialogActions>
       </Dialog>
 
-      <PaymentMethodImagePicker
-        open={imagePickerOpen}
-        onClose={() => setImagePickerOpen(false)}
-        methodName={imagePickerTarget?.name ?? ""}
-        currentUrl={imagePickerTarget ? getCategoryImage(imagePickerTarget.type, imagePickerTarget.name) : undefined}
+      {imageTarget && <PaymentMethodImagePicker
+        open onClose={() => setImageTarget(null)} methodName={imageTarget.name}
+        currentUrl={getCategoryImage(imageTarget.type, imageTarget.name)}
         onSelect={async (url) => {
-          if (!imagePickerTarget) return;
-          await updateCategoryImage(imagePickerTarget.type, imagePickerTarget.name, url);
+          await updateCategoryImage(imageTarget.type, imageTarget.name, url);
           if (url) {
-            extractDominantColor(url).then((extracted) => {
-              updateCategoryColor(imagePickerTarget.type, imagePickerTarget.name, extracted ?? hashColor(imagePickerTarget.name));
-            });
+            const colors = await extractDominantColor(url);
+            await updateCategoryColor(imageTarget.type, imageTarget.name, colors ?? hashColor(imageTarget.name));
           }
         }}
-      />
+      />}
     </Box>
   );
-};
-
-export default CategoriesView;
+}

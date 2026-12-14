@@ -63,7 +63,6 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
     paymentMethods, 
     paymentMethodConfigs,
     categories,
-    categoryColors,
     addCategory,
     removeCategory,
     updateCategoryColor,
@@ -83,7 +82,6 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
   const currentView: AppCurrentView = propView || (ROUTE_VIEWS[normalizedPath] as AppCurrentView) || "dashboard";
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string | null>(null);
-  const [selectedCategoryNav, setSelectedCategoryNav] = useState<{ name: string; type: "income" | "expense" } | null>(null);
 
   const [recurringEditForm, setRecurringEditForm] = useState<{
     open: boolean;
@@ -516,17 +514,14 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
             <CategoriesView 
               transactions={transactions}
               categories={categories}
-              categoryColors={categoryColors}
+              paymentMethodConfigs={paymentMethodConfigs}
               selectedMonth={filters.month}
               selectedYear={filters.year}
-              onDateChange={(month, year) => setFilters({ month, year })}
               onAddCategory={addCategory}
               onRemoveCategory={removeCategory}
               onTogglePaid={handleTogglePaid}
               onEditTransaction={handleEditAware}
               onDeleteTransaction={handleDeleteAware}
-              initialSelectedCategory={selectedCategoryNav}
-              onClearInitialCategory={() => setSelectedCategoryNav(null)}
             />
           </Suspense>
         );
@@ -555,7 +550,7 @@ const AppViewSwitcher: React.FC<AppViewSwitcherProps> = ({ currentView: propView
           </Suspense>
         );
       case "dashboard":
-        return <DashboardMainSection userId={session.user.id} />;
+        return <DashboardMainSection userId={session.user.id} onEdit={handleEditAware} onDelete={handleDeleteAware} onTogglePaid={handleTogglePaid} />;
       default:
         return (
           <Suspense fallback={<TransactionsSkeleton />}>
