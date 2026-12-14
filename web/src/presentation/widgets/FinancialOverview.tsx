@@ -4,18 +4,13 @@ import { Info } from "lucide-react";
 import { Add, Refresh } from "@mui/icons-material";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import type { Palette } from "@mui/material/styles";
+import PageHeader from "@/presentation/components/ui/PageHeader";
+import { pageLayoutSx, panelSx, metricLabelSx, metricValueSx, sectionTitleSx } from "@/shared/theme/surfaces";
 import NixButton from "@/presentation/components/radix/Button";
 import { orbitColors } from "@/shared/theme/colors";
 import { formatCompactCurrency, formatCurrency } from "@/shared/utils/formatters";
 
-export const overviewPageStyles = {
-  display: "flex",
-  flexDirection: "column",
-  gap: { xs: 2, md: 2.5 },
-  minWidth: 0,
-  px: { xs: 0, md: 3 },
-  pb: { xs: 2, md: 5 },
-};
+export const overviewPageStyles = pageLayoutSx;
 
 export const overviewStatGridStyles = {
   display: "grid",
@@ -32,13 +27,9 @@ export function OverviewHeader({ title, description, actionLabel, onAdd, onRefre
   refreshing?: boolean;
 }) {
   return (
-    <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5}>
-      <Box>
-        <Typography component="h1" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 750, letterSpacing: "-0.025em" }}>{title}</Typography>
-        <Typography variant="body2" color="text.secondary">{description}</Typography>
-      </Box>
-      <Stack direction="row" alignItems="center" gap={1}>
-        <NixButton size="sm" onClick={onAdd} style={{ borderRadius: "var(--radius-button-md)" }}>
+    <PageHeader title={title} description={description} actions={
+      <>
+        <NixButton onClick={onAdd}>
           <Add sx={{ fontSize: 17 }} /> {actionLabel}
         </NixButton>
         {onRefresh && (
@@ -53,8 +44,8 @@ export function OverviewHeader({ title, description, actionLabel, onAdd, onRefre
             </span>
           </MuiTooltip>
         )}
-      </Stack>
-    </Stack>
+      </>
+    } />
   );
 }
 
@@ -66,25 +57,20 @@ export const getOverviewChartColors = (palette: Palette) => [
 const formatShare = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
 const formatAxis = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-export const overviewPanelStyles = {
-  border: "1px solid",
-  borderColor: "divider",
-  borderRadius: "var(--radius-card)",
-  bgcolor: "background.paper",
-};
+export const overviewPanelStyles = panelSx;
 
 const chartSize = { width: "100%", height: "100%" };
 
 export function OverviewStatCard({ title, value, caption, icon, color, valueColor = color }: {
   title: string;
   value: string | number;
-  caption: string;
+  caption?: string;
   icon: ReactNode;
   color: string;
   valueColor?: string;
 }) {
   return (
-    <Paper elevation={0} sx={{ ...overviewPanelStyles, p: 1.5, position: "relative", minWidth: 0 }}>
+    <Paper elevation={0} sx={{ ...overviewPanelStyles, p: 2, position: "relative" }}>
       <Box sx={{
         position: "absolute", top: { xs: 10, md: 13 }, right: { xs: 10, md: 13 },
         display: "grid", placeItems: "center", width: 28, height: 28, borderRadius: 2,
@@ -93,18 +79,16 @@ export function OverviewStatCard({ title, value, caption, icon, color, valueColo
         {icon}
       </Box>
       <Typography sx={{
-        fontSize: 10, fontWeight: 750, letterSpacing: "0.045em", textTransform: "uppercase",
-        pr: 3.75, minHeight: 25, display: "flex", alignItems: "center",
+        ...metricLabelSx, pr: 4, minHeight: 25, display: "flex", alignItems: "center",
       }}>
         {title}
       </Typography>
       <Typography sx={{
-        fontSize: { xs: 19, sm: 22, md: 25 }, fontWeight: 750, lineHeight: 1.12, color: valueColor,
-        fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere",
+        ...metricValueSx, color: valueColor,
       }}>
         {value}
       </Typography>
-      <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 12 }}>{caption}</Typography>
+      {caption && <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 12 }}>{caption}</Typography>}
     </Paper>
   );
 }
@@ -143,10 +127,10 @@ export function OverviewBreakdown({
   const leader = chartEntries[0];
 
   return (
-    <Paper component="section" aria-labelledby={headingId} elevation={0} sx={{ ...overviewPanelStyles, p: { xs: 1.75, md: 2.5 }, borderColor: alpha(orbitColors.primary, 0.46) }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" }, gap: { xs: 2.5, md: 3 } }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography id={headingId} component="h2" fontSize={17} fontWeight={750}>{title}</Typography>
+    <Box component="section" aria-labelledby={headingId}>
+      <Box sx={{ display: "grid", gridTemplateColumns: leader ? { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" } : "minmax(0, 1fr)", gap: { xs: 1.5, md: 2 } }}>
+        <Paper elevation={0} sx={{ ...panelSx, p: { xs: 2, md: 2.5 }, minWidth: 0 }}>
+          <Typography id={headingId} component="h2" sx={sectionTitleSx}>{title}</Typography>
           <Typography variant="body2" color="text.secondary">{description}</Typography>
           {leader ? (
             <Box sx={{
@@ -186,11 +170,11 @@ export function OverviewBreakdown({
               <Typography variant="body2" color="text.secondary">{emptyMessage}</Typography>
             </Box>
           )}
-        </Box>
+        </Paper>
 
         {leader && (
-          <Box sx={{ minWidth: 0, pl: { lg: 3 }, borderLeft: { lg: "1px solid" }, borderColor: { lg: "divider" } }}>
-            <Typography component="h2" fontSize={17} fontWeight={750}>{comparisonTitle}</Typography>
+          <Paper elevation={0} sx={{ ...panelSx, p: { xs: 2, md: 2.5 }, minWidth: 0 }}>
+            <Typography component="h2" sx={sectionTitleSx}>{comparisonTitle}</Typography>
             <Typography variant="body2" color="text.secondary">{comparisonDescription}</Typography>
             <Box sx={{ mt: 1, overflowX: "auto" }}>
               <Box sx={{ height: { xs: 196, xl: 221 }, minWidth: 49 + chartEntries.length * (compactChart ? 52 : 96) }}>
@@ -214,7 +198,7 @@ export function OverviewBreakdown({
                 </BarChart>
               </Box>
             </Box>
-          </Box>
+          </Paper>
         )}
       </Box>
 
@@ -230,6 +214,6 @@ export function OverviewBreakdown({
           </Typography>
         </Box>
       )}
-    </Paper>
+    </Box>
   );
 }

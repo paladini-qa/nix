@@ -79,10 +79,10 @@ export default function MobileNavigation({
           p: 0.5,
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: "32px",
-          bgcolor: alpha(theme.palette.background.paper, 0.96),
+          borderRadius: "999px",
+          bgcolor: "background.paper",
           backdropFilter: "blur(16px)",
-          boxShadow: `0 6px 24px ${alpha(theme.palette.text.primary, 0.12)}, 0 2px 6px ${alpha(theme.palette.text.primary, 0.08)}`,
+          boxShadow: `0 8px 24px ${alpha(theme.palette.common.black, theme.palette.mode === "dark" ? 0.42 : 0.14)}`,
           pointerEvents: "auto",
         })}
       >

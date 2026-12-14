@@ -1,3 +1,4 @@
+import { OverviewHeader, overviewPageStyles } from "@/presentation/widgets/FinancialOverview";
 import NixButton from "@/presentation/components/radix/Button";
 import React, { useMemo, useState } from "react";
 import {
@@ -19,7 +20,6 @@ import {
 } from "@mui/material";
 import {
   CreditCard as CreditCardIcon,
-  Add as AddIcon,
   AccountBalanceWallet as WalletIcon,
   Image as ImageIcon,
 } from "@mui/icons-material";
@@ -197,25 +197,9 @@ const PaymentMethodsView: React.FC<PaymentMethodsViewProps> = ({
   };
 
   return (
-    <Box sx={{
-      display: "flex", flexDirection: "column", gap: { xs: 2, md: 2.5 },
-      minWidth: 0, px: { xs: 0, md: 3 },
-      pb: { xs: 2, md: 5 },
-    }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
-        <Box>
-          <Typography component="h1" sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 750, letterSpacing: "-0.025em" }}>
-            Métodos de pagamento
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Gerencie seus cartões e contas
-          </Typography>
-        </Box>
-        <NixButton size="sm" onClick={handleOpenAddDialog} style={{ borderRadius: "var(--radius-button-md)" }}>
-          <AddIcon sx={{ fontSize: 17 }} />
-          Novo método
-        </NixButton>
-      </Box>
+    <Box sx={overviewPageStyles}>
+      <OverviewHeader title="Métodos de pagamento" description="Gerencie seus cartões e contas"
+        actionLabel="Novo método" onAdd={handleOpenAddDialog} />
 
       <PaymentMethodsOverview
         methods={paymentMethodsSummary}

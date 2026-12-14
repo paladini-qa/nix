@@ -42,11 +42,11 @@
   /* ============================================
      DESIGN TOKENS — Radius, Shadow, Spacing
      ============================================ */
-  --radius-card:      16px;
-  --radius-input:     16px;
-  --radius-button-sm: 8px;
-  --radius-button-md: 10px;
-  --radius-button-lg: 14px;
+  --radius-card:      20px;
+  --radius-input:     12px;
+  --radius-button-sm: 12px;
+  --radius-button-md: 12px;
+  --radius-button-lg: 12px;
 
   --shadow-soft:     0 10px 40px -10px rgba(168, 85, 247, 0.12);
   --shadow-card:     0 8px 32px -8px  rgba(168, 85, 247, 0.10);
@@ -896,13 +896,13 @@ body.sheet-open {
    NIX UI STANDARDIZATION — Cozy
    ============================================ */
 .nix-control {
-  border-radius: 20px;
+  border-radius: var(--radius-input);
   transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .nix-control:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--coffee-bg-base), 0 0 0 4px var(--coffee-glow);
+  outline: 2px solid var(--nix-focus-ring, #7548f8);
+  outline-offset: 2px;
 }
 
 .nix-button        { min-height: 40px; font-weight: 700; }

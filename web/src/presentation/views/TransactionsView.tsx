@@ -42,6 +42,8 @@ import {
   Refresh as RefreshIcon,
   Close as CloseIcon,
 } from "@mui/icons-material";
+import PageHeader from "@/presentation/components/ui/PageHeader";
+import { pageLayoutSx, panelSx } from "@/shared/theme/surfaces";
 import SearchBar from "@/presentation/components/ui/SearchBar";
 import TransactionGrid, { sortTransactions, useTransactionGridSort } from "@/presentation/components/ui/TransactionGrid";
 import { Transaction, PaymentMethodConfig } from "@/domain/entities";
@@ -417,63 +419,16 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: isMobile ? 2 : 3,
-        px: { xs: 0, md: "28px" },
-        pt: { xs: 0, md: "24px" },
-        pb: { xs: "24px", md: "60px" },
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: "14px",
-          flexWrap: "wrap",
-          mb: { xs: 0, md: "6px" },
-        }}
-      >
-        <Box>
-          <Typography sx={{ fontSize: { xs: 20, md: 26 }, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Todas as transações
-          </Typography>
-          <Typography sx={{ color: "text.secondary", fontSize: 13.5, mt: "4px" }}>
-            {MONTHS[selectedMonth]} {selectedYear} • {filteredData.length} transações
-          </Typography>
-        </Box>
-
-        {isMobile && (
-          <NixButton size="md" onClick={onNewTransaction} style={{ marginInlineStart: "auto" }}>
-            <AddIcon fontSize="small" /> Nova
-          </NixButton>
-        )}
-      </Box>
+    <Box sx={pageLayoutSx}>
+      <PageHeader title="Todas as transações" description={`${MONTHS[selectedMonth]} ${selectedYear} • ${filteredData.length} transações`}
+        actions={isMobile ? (
+          <NixButton onClick={onNewTransaction}><AddIcon fontSize="small" /> Nova</NixButton>
+        ) : null}
+      />
 
       {/* Summary Cards */}
       {isMobile ? (
-        <Paper
-          elevation={0}
-          sx={{
-            position: "relative",
-            overflow: "hidden",
-            p: "16px",
-            background: isDarkMode
-              ? `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.75)} 100%)`
-              : "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)",
-            border: `1px solid ${isDarkMode ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.07)}`,
-            boxShadow: isDarkMode
-              ? `0 10px 30px -10px ${alpha(balance >= 0 ? "#a855f7" : "#ef4444", 0.2)}`
-              : `0 10px 30px -10px ${alpha(balance >= 0 ? "#a855f7" : "#ef4444", 0.1)}`,
-            borderRadius: "20px",
-            transition: "all 0.2s ease-in-out",
-            "&:hover": { transform: "translateY(-2px)" },
-            mb: 2,
-          }}
-        >
+        <Paper elevation={0} sx={{ ...panelSx, p: 2 }}>
           {/* Top row: Current Balance */}
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
             <Box>

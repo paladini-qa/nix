@@ -1,3 +1,5 @@
+import PageHeader from "@/presentation/components/ui/PageHeader";
+import { pageLayoutSx, panelSx, metricLabelSx, metricValueSx } from "@/shared/theme/surfaces";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import {
   Box,
@@ -509,19 +511,7 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
 
   const hasData = allInvestmentTxs.length > 0;
 
-  const paperSx = (accentColor = theme.palette.primary.main) => ({
-    p: isMobile ? 2 : 3,
-    position: "relative",
-    overflow: "hidden",
-    minWidth: 0,
-    background: isDark
-      ? `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.7)} 0%, ${alpha(theme.palette.background.paper, 0.5)} 100%)`
-      : `linear-gradient(135deg, ${alpha("#FFFFFF", 0.85)} 0%, ${alpha("#FFFFFF", 0.65)} 100%)`,
-    backdropFilter: "blur(16px)",
-    border: `1px solid ${isDark ? alpha("#FFFFFF", 0.08) : alpha("#000000", 0.06)}`,
-    borderRadius: "20px",
-    boxShadow: `0 6px 24px -6px ${alpha(accentColor, 0.12)}`,
-  });
+  const paperSx = { ...panelSx, p: { xs: 2, md: 3 }, overflow: "hidden" };
 
   const tooltipContentStyle = {
     backgroundColor: isDark ? alpha("#1e1e2e", 0.95) : alpha("#ffffff", 0.95),
@@ -564,30 +554,8 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
   ];
 
   return (
-    <Box
-      ref={containerRef}
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: isMobile ? 2 : 3,
-        px: { xs: 0, md: "28px" },
-        pt: { xs: 0, md: "24px" },
-        pb: { xs: "140px", md: "60px" },
-        width: "100%",
-        minWidth: 0,
-      }}
-    >
-      {/* Header */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "14px", mb: "22px" }}>
-        <Box>
-          <Typography sx={{ fontSize: { xs: 20, md: 26 }, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            Investimentos
-          </Typography>
-          <Typography sx={{ color: "text.secondary", fontSize: 13.5, mt: "4px" }}>
-            Acompanhe aportes, rendimentos e a evolução da carteira
-          </Typography>
-        </Box>
-      </Box>
+    <Box ref={containerRef} sx={pageLayoutSx}>
+      <PageHeader title="Investimentos" description="Acompanhe aportes, rendimentos e a evolução da carteira" />
 
       {/* Filter toggle button */}
       <Box display="flex" alignItems="center" gap={1}>
@@ -778,7 +746,7 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
           <Paper
             elevation={0}
             sx={{
-              ...paperSx(),
+              ...paperSx,
               p: 2,
               display: "flex",
               flexWrap: "wrap",
@@ -1024,10 +992,10 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
                     >
                       {card.icon}
                     </Box>
-                    <Typography sx={{ fontSize: 11.5, color: "text.secondary", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", mb: "6px" }}>
+                    <Typography sx={{ ...metricLabelSx, mb: 0.75 }}>
                       {card.label}
                     </Typography>
-                    <Typography sx={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", color: card.color, lineHeight: 1.15 }}>
+                    <Typography sx={{ ...metricValueSx, color: card.color }}>
                       {card.value}
                     </Typography>
                   </Paper>
@@ -1040,7 +1008,7 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
           <Grid container spacing={gridSpacing}>
             {/* Evolution chart */}
             <Grid size={{ xs: 12, md: 7 }}>
-              <Paper elevation={0} sx={paperSx("#6366f1")}>
+              <Paper elevation={0} sx={paperSx}>
                 <SectionHeader icon={<TimelineIcon />} title="Patrimônio acumulado" />
                 {monthlyData.length > 0 ? (
                   <Box sx={{ width: "100%", height: isMobile ? 220 : 260, overflowX: "auto" }}>
@@ -1117,7 +1085,7 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
 
             {/* Monthly bar chart */}
             <Grid size={{ xs: 12, md: 5 }}>
-              <Paper elevation={0} sx={paperSx("#10b981")}>
+              <Paper elevation={0} sx={paperSx}>
                 <SectionHeader icon={<BarChartIcon />} title="Aportes e rendimentos" />
                 {barData.length > 0 ? (
                   <Box sx={{ width: "100%", height: isMobile ? 220 : 260, overflowX: "auto" }}>
@@ -1221,7 +1189,7 @@ const InvestmentsView: React.FC<InvestmentsViewProps> = ({ transactions, isMobil
           </Grid>
 
           {/* Investment groups table */}
-          <Paper elevation={0} sx={{ ...paperSx(), p: 0, overflow: "hidden" }}>
+          <Paper elevation={0} sx={{ ...paperSx, p: 0, overflow: "hidden" }}>
             <Box
               px={isMobile ? 2 : 3}
               py={1.5}

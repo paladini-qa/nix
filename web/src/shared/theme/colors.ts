@@ -8,23 +8,23 @@ export const orbitColors = {
 export const colors = {
   bg: {
     app:      orbitColors.midnight,
-    card:     '#1a1d2e',
-    elevated: '#252840',
-    input:    '#1e2035',
+    card:     '#201a2d',
+    elevated: '#282138',
+    input:    '#231d31',
   },
   border: {
-    default: '#2a2d45',
-    subtle:  '#1e2030',
+    default: '#393148',
+    subtle:  '#2c2538',
   },
   primary: orbitColors.primary,
-  income:  '#4ade80',
+  income:  '#22c55e',
   expense: '#f87171',
   warning: '#fcd34d',
   text: {
-    primary:  '#e8eaf0',
-    secondary:'#c4c8e0',
-    muted:    '#7c80a8',
-    disabled: '#4b5280',
+    primary:  orbitColors.cloud,
+    secondary:'#bdb5cf',
+    muted:    '#9d93af',
+    disabled: '#817592',
   },
 } as const;
 
