@@ -247,7 +247,8 @@ Custom transaction tags:
 - **Google Gemini AI** - Generative AI integration
 
 ### Mobile
-- **Capacitor 8** - Android and iOS native builds wrapper
+- **Android** — The standalone Kotlin and Jetpack Compose client in `mobile/` uses Supabase Auth and RLS. The preview supports email/password login, an isolated demo, monthly totals, search, filters, privacy mode and CRUD for individual transactions. Recurring, installment and linked entries are read-only. The web client remains available for advanced operations.
+- **Capacitor 8** — Legacy wrapper retained in `web/android/` during migration.
 
 ### Miscellaneous
 - **Zod** - Schema validations
@@ -262,7 +263,7 @@ Custom transaction tags:
 Four-tier clean architecture: **domain → application → infrastructure → presentation** + **shared**.
 
 ```
-src/
+web/src/
 ├── App.tsx                          # React entry point
 ├── main.tsx                         # DOM mounting
 │
@@ -323,7 +324,8 @@ src/
 ### Installation
 
 ```bash
-npm install
+cd web
+npm ci
 ```
 
 ### Development
@@ -337,16 +339,14 @@ Visit [http://localhost:3000](http://localhost:3000)
 ### Mobile Builds
 
 ```bash
-# Android
-npm run cap:android
-
-# iOS
-npm run cap:ios
+# From the repository root
+cd mobile
+./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
 ### Environment Variables
 
-Create a `.env` file in the root directory:
+Use `web/.env` for the browser client. Android reads only the public Supabase URL and anon key from the environment or `mobile/local.properties`.
 
 ```env
 SUPABASE_URL=https://xxx.supabase.co
