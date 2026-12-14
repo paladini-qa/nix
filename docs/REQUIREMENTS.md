@@ -19,6 +19,7 @@ Nix Finance is a modern personal finance management application with intelligent
 - Overview of monthly income, expenses, and net balances
 - Interactive financial charts. Monthly Comparison, Balance Evolution and Cash Flow share a fixed seven-month window centered on the current calendar month, including months without activity. Dashboard date filters do not change this chart window.
 - Summary cards with CountUp count animations
+- Expense breakdowns by payment method and category open the matching transactions for the dashboard’s selected period and filters.
 - **RecentTransactionsWidget**: The 5 most recent transactions with a "See all" button
 - **NetWorthWidget**: Accumulated total balance and monthly trend vs. the previous month
 - **BalanceForecastWidget**: End-of-month balance prediction considering pending recurring transactions
@@ -27,6 +28,7 @@ Nix Finance is a modern personal finance management application with intelligent
 - Advanced filtering (date range, type, category, payment method)
 
 #### Transactions
+- Sort transactions by date descending and creation time descending for the same day. The Paid column header cycles through paid, unpaid, and all records.
 - **Full CRUD**: Add, edit, delete, and view transactions
 - **Payment Status**: New income and expenses start pending unless explicitly marked paid. Editing a transaction preserves its payment status unless the user changes it.
 - **Balance preview**: Show the running balance through the selected transaction date and the impact of the first installment for a new installment purchase. When editing, exclude the old transaction value from the starting balance.
@@ -60,8 +62,8 @@ Nix Finance is a modern personal finance management application with intelligent
 #### Custom Categories
 - **Customizable Categories**: Create custom categories for income and expenses
 - **Custom Colors**: Vibrant color palettes featuring custom primary/secondary gradients
-- **Management View**: Dedicated view for managing categories
-- **Category Breakdown**: visual category spending analysis
+- **Management View**: Sortable tables for income and expense categories, with access to the corresponding transactions
+- **Category Breakdown**: Monthly distribution and comparison charts for the selected type
 - **Auto-Categorization Rules**: Set string patterns (description substrings) to automatically apply categories when adding transactions; persisted via `localStorage`
 
 #### Payment Methods
@@ -69,6 +71,9 @@ Nix Finance is a modern personal finance management application with intelligent
 - **Custom Colors**: Theme color options for each method
 - **Detailed View**: Invoice tracking and detailed breakdowns by payment method
 - **Bulk Payment**: Mark all invoice transactions as paid at once
+
+#### Subscriptions
+- Chart, selected month total, and annual projection use the same series. Card charges are grouped by invoice month, and active recurring charges are projected through December. For earlier years, the annual total reflects recorded and paid charges.
 
 #### Accounts / Wallets
 - **Multiple Accounts**: Support for checking accounts, savings accounts, credit cards, investments, and cash
@@ -452,13 +457,12 @@ Reference index of views mapped with their main components and elements.
 
 ### 7. Categories (`currentView: "categories"`)
 - **Component**: `CategoriesView`
-- **File**: `components/CategoriesView.tsx`
-- **Title**: Categories | "Manage income and expense categories"
+- **File**: `web/src/presentation/views/CategoriesView.tsx`
+- **Title**: Categorias
 - **Main elements**:
-  - Month/year pagination
-  - Tabs: **Overview**, **Manage**
-  - Summary cards: Income Categories, Expense Categories, total counts, and summary breakdown list
-  - Category grids: lists showing color codes, transaction counts, progress bars, and "view details" triggers
+  - Period from the global month selector
+  - Tabs for expenses and income, each with a distribution chart and a comparison chart
+  - Sortable category table with totals, transaction counts, image and removal actions, and transaction details
 
 ### 8. Budgets (`currentView: "budgets"`)
 - **Component**: `BudgetsView`

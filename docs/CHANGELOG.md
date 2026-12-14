@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Dashboard, transactions and categories** — Open payment method and category expenses in the transaction grid for the dashboard’s filtered period. Show newest transactions first, with creation time breaking same-day ties. Cycle paid, unpaid and all records from the Paid header. Show category comparisons and a sortable category table.
+  - **Modified files** — `web/src/presentation/views/{DashboardMainSection,AnalyticsView,TransactionsView,CategoriesView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverviewTable}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`, `web/src/presentation/layouts/shell/AppViewSwitcher.tsx`, `docs/REQUIREMENTS.md`
+  - **Added file** — `web/e2e/audit/financial-overviews.spec.ts`
+
+### Fixed
+
+- **Subscriptions** — Use the same monthly series for the chart, selected month and annual projection. Assign card charges to their invoice month and project active recurring charges without counting recorded instances twice.
+  - **Added files** — `web/src/domain/usecases/subscriptionSummary.ts`, `web/tests/utils/subscriptionSummary.test.ts`
+  - **Modified files** — `web/src/presentation/views/SubscriptionsView.tsx`, `docs/REQUIREMENTS.md`
+
 ### Removed
 
 - **Pending transactions menu** — Remove the desktop sidebar entry, its count, and the mobile shortcut. Access the Pluggy review inbox from the profile’s bank connections.

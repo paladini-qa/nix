@@ -1,4 +1,4 @@
-import { formatCompactCurrency } from "@/shared/utils/formatters";
+import { formatCompactCurrency, formatDate } from "@/shared/utils/formatters";
 import NixButton from "@/presentation/components/radix/Button";
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import {
@@ -55,6 +55,9 @@ import {
   Cell,
 } from "recharts";
 import type { Transaction } from "@/domain/entities";
+import { buildSubscriptionYear, isSubscriptionExpense } from "@/domain/usecases/subscriptionSummary";
+import { getEffectiveReportDate } from "@/domain/usecases/transactionUtils";
+import { useAppStore } from "@/presentation/hooks/useAppStore";
 import { useLayoutSpacing, useCancelledSubscriptions } from "@/presentation/hooks";
 import EmptyState from "@/presentation/components/ui/EmptyState";
 import { useSettings, useNotification } from "@/presentation/contexts";
@@ -93,11 +96,6 @@ const MONTH_LABELS = [
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
-
-const formatDate = (dateStr: string) => {
-  const [year, month, day] = dateStr.split("-");
-  return `${month}/${day}/${year}`;
-};
 
 const normalizeDesc = (desc: string) => desc.trim().toLowerCase();
 
@@ -367,12 +365,13 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   const isDark = theme.palette.mode === "dark";
   const { isMobile, gridSpacing } = useLayoutSpacing();
   const currentYear = new Date().getFullYear();
-  const [selectedYear, setSelectedYear] = useState(currentYear);
+  const { filters, setFilters } = useAppStore();
+  const selectedYear = filters.year;
   const [showCancelled, setShowCancelled] = useState(false);
   const primary = theme.palette.primary.main;
 
   const { isCancelled, cancel, reactivate } = useCancelledSubscriptions(userId);
-  const { getSubscriptionImage, updateSubscriptionImage, getSubscriptionColor, updateSubscriptionColor } = useSettings();
+  const { getSubscriptionImage, updateSubscriptionImage, getSubscriptionColor, updateSubscriptionColor, paymentMethodConfigs } = useSettings();
   const { showSuccess, showError } = useNotification();
   const [selectedGroup, setSelectedGroup] = useState<ServiceGroup | null>(null);
   const [deleteConfirmGroup, setDeleteConfirmGroup] = useState<ServiceGroup | null>(null);
@@ -430,59 +429,22 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     boxShadow: `0 6px 24px -6px ${alpha(accentColor, 0.12)}`,
   });
 
-  const availableYears = useMemo(() => {
-    const years = new Set<number>();
-    transactions.forEach((t) => {
-      if (t.type === "expense" && t.category === "Subscriptions") {
-        years.add(parseInt(t.date.slice(0, 4), 10));
-      }
-    });
-    if (years.size === 0) years.add(currentYear);
-    return Array.from(years).sort((a, b) => b - a);
-  }, [transactions, currentYear]);
+  const allSubTransactions = useMemo(() => transactions.filter(isSubscriptionExpense), [transactions]);
+  const availableYears = useMemo(() => [...new Set([
+    currentYear, selectedYear,
+    ...allSubTransactions.map((tx) => Number(getEffectiveReportDate(tx, paymentMethodConfigs).slice(0, 4))),
+  ])].sort((a, b) => b - a), [allSubTransactions, paymentMethodConfigs, currentYear, selectedYear]);
 
-  const yearTransactions = useMemo(
-    () =>
-      transactions.filter(
-        (t) =>
-          t.type === "expense" &&
-          t.category === "Subscriptions" &&
-          t.date.startsWith(String(selectedYear))
-      ),
-    [transactions, selectedYear]
-  );
-
-  const allSubTransactions = useMemo(
-    () => transactions.filter((t) => t.type === "expense" && t.category === "Subscriptions"),
-    [transactions]
-  );
-
-  // Pontos mensais — usa apenas transações de serviços ATIVOS
-  const monthlyPoints: MonthlyPoint[] = useMemo(() => {
-    const map = new Map<string, number>();
-    yearTransactions
-      .filter((t) => !isCancelled(t.description))
-      .forEach((t) => {
-        const key = t.date.slice(0, 7);
-        map.set(key, (map.get(key) ?? 0) + t.amount);
-      });
-    return Array.from({ length: 12 }, (_, i) => {
-      const monthStr = String(i + 1).padStart(2, "0");
-      const key = `${selectedYear}-${monthStr}`;
-      return { label: MONTH_LABELS[i], month: key, total: map.get(key) ?? 0 };
-    });
-  }, [yearTransactions, selectedYear, isCancelled]);
-
-  const currentMonthTotal = useMemo(() => {
-    const key = `${selectedYear}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
-    return monthlyPoints.find((p) => p.month === key)?.total ?? 0;
-  }, [monthlyPoints, selectedYear]);
-
-  const monthlyAverage = useMemo(() => {
-    const active = monthlyPoints.filter((p) => p.total > 0);
-    if (active.length === 0) return 0;
-    return active.reduce((s, p) => s + p.total, 0) / active.length;
-  }, [monthlyPoints]);
+  const subscriptionYear = useMemo(() => buildSubscriptionYear({
+    transactions, paymentMethodConfigs, year: selectedYear, currentMonth, isCancelled,
+  }), [transactions, paymentMethodConfigs, selectedYear, currentMonth, isCancelled]);
+  const monthlyPoints: MonthlyPoint[] = subscriptionYear.months.map(({ month, totalInCents }, index) => ({
+    label: MONTH_LABELS[index], month, total: totalInCents / 100,
+  }));
+  const selectedMonth = monthlyPoints[filters.month];
+  const monthlyTotal = selectedMonth.total;
+  const annualTotal = subscriptionYear.annualInCents / 100;
+  const annualLabel = selectedYear < currentYear ? "Total anual" : "Projeção anual";
 
   // Grupos de serviços
   const allGroups: ServiceGroup[] = useMemo(() => {
@@ -493,7 +455,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
 
     allSubTransactions.forEach((t) => {
       const key = normalizeDesc(t.description);
-      const month = t.date.slice(0, 7);
+      const month = getEffectiveReportDate(t, paymentMethodConfigs).slice(0, 7);
       if (!map.has(key)) map.set(key, { name: t.description, entries: [], txs: [] });
       const group = map.get(key)!;
       group.entries.push({ month, amount: t.amount });
@@ -529,7 +491,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     });
 
     return result.sort((a, b) => b.lastAmount - a.lastAmount);
-  }, [allSubTransactions, selectedYear]);
+  }, [allSubTransactions, selectedYear, paymentMethodConfigs]);
 
   const activeGroups = useMemo(
     () => allGroups.filter((g) => !isCancelled(g.name)),
@@ -553,7 +515,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
     if (selectedGroup && !displayedGroup) setSelectedGroup(null);
   }, [selectedGroup, displayedGroup]);
 
-  const isEmpty = yearTransactions.length === 0;
+  const isEmpty = allGroups.length === 0 && monthlyPoints.every((point) => point.total === 0);
 
   const tooltipContentStyle = {
     backgroundColor: isDark ? alpha("#1e1e2e", 0.95) : alpha("#ffffff", 0.95),
@@ -565,8 +527,8 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   };
 
   const summaryCards = [
-    { label: "Total mensal", value: formatCurrency(currentMonthTotal), icon: <SubscriptionsIcon />, color: "#ef4444", accent: "#ef4444" },
-    { label: "Projeção anual", value: formatCurrency(monthlyAverage * 12), icon: <CalendarIcon />, color: primary, accent: primary },
+    { label: `Total mensal · ${selectedMonth.label}`, value: formatCurrency(monthlyTotal), icon: <SubscriptionsIcon />, color: "#ef4444", accent: "#ef4444" },
+    { label: annualLabel, value: formatCurrency(annualTotal), icon: <CalendarIcon />, color: primary, accent: primary },
     { label: "Serviços ativos", value: String(activeGroups.length), icon: <AppsIcon />, color: "#a855f7", accent: "#a855f7" },
   ];
 
@@ -706,7 +668,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
             <Select
               value={selectedYear}
               label="Ano"
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              onChange={(e) => setFilters({ ...filters, year: Number(e.target.value) })}
               sx={{ borderRadius: "12px" }}
             >
               {availableYears.map((y) => (
@@ -759,10 +721,10 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Box>
               <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Total mensal
+                Total mensal · {selectedMonth.label}
               </Typography>
               <Typography sx={{ fontSize: 28, fontWeight: 800, color: "#ef4444", mt: 0.5, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-                {formatCurrency(currentMonthTotal)}
+                {formatCurrency(monthlyTotal)}
               </Typography>
             </Box>
             <Box
@@ -804,10 +766,10 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.7rem", textTransform: "uppercase", fontWeight: 600 }}>
-                    Projeção anual
+                    {annualLabel}
                   </Typography>
                   <Typography sx={{ fontSize: "0.875rem", fontWeight: 700, color: "text.primary", mt: 0.1 }}>
-                    {formatCurrency(monthlyAverage * 12)}
+                    {formatCurrency(annualTotal)}
                   </Typography>
                 </Box>
               </Box>
@@ -913,9 +875,14 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
               >
                 <CalendarIcon />
               </Box>
-              <Typography variant="h6" fontWeight={600}>
-                Gastos por mês — {selectedYear}
-              </Typography>
+              <Box>
+                <Typography component="h2" variant="h6" fontWeight={600}>
+                  Assinaturas por mês — {selectedYear}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {selectedYear < currentYear ? "Lançamentos do ano por mês de referência." : "Lançamentos e recorrências previstas até dezembro."}
+                </Typography>
+              </Box>
             </Box>
 
             <Box sx={{ width: "100%", height: isMobile ? 200 : 240, overflowX: "auto" }}>
@@ -955,7 +922,7 @@ const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     <Cell
                       key={entry.month}
                       fill={
-                        entry.month === currentMonth
+                        entry.month === selectedMonth.month
                           ? primary
                           : alpha(primary, isDark ? 0.45 : 0.35)
                       }

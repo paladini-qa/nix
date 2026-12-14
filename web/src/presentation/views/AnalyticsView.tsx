@@ -770,7 +770,7 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     dataKey="value"
                     stroke="none"
                     style={onCategoryClick ? { cursor: "pointer" } : undefined}
-                    onClick={onCategoryClick ? (data) => onCategoryClick(data.name, "expense") : undefined}
+                    onClick={onCategoryClick ? (_, index) => onCategoryClick(categoryData[index].name, "expense") : undefined}
                   >
                     {categoryData.map((entry, index) => (
                       <Cell
@@ -857,7 +857,7 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     dataKey="value"
                     stroke="none"
                     style={onCategoryClick ? { cursor: "pointer" } : undefined}
-                    onClick={onCategoryClick ? (data) => onCategoryClick(data.name, "income") : undefined}
+                    onClick={onCategoryClick ? (_, index) => onCategoryClick(incomeByCategory[index].name, "income") : undefined}
                   >
                     {incomeByCategory.map((entry, index) => (
                       <Cell

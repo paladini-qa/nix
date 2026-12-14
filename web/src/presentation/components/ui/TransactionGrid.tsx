@@ -8,7 +8,8 @@ import {
 import {
   AccountBalanceWallet as WalletIcon, ArrowDownward as ArrowDownIcon,
   ArrowUpward as ArrowUpIcon, Delete as DeleteIcon, Edit as EditIcon,
-  UnfoldMore as UnsortedIcon,
+  UnfoldMore as UnsortedIcon, FilterList as FilterIcon,
+  CheckCircleOutline as PaidFilterIcon, RadioButtonUnchecked as PendingFilterIcon,
 } from "@mui/icons-material";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { PaymentMethodConfig, Transaction } from "@/domain/entities";
@@ -36,7 +37,7 @@ interface SortConfig {
 }
 
 const sortValues: Record<SortColumn, (transaction: Transaction) => string | number> = {
-  date: (transaction) => new Date(transaction.date).getTime(),
+  date: (transaction) => transaction.date,
   description: (transaction) => transaction.description.toLowerCase(),
   category: (transaction) => transaction.category.toLowerCase(),
   paymentMethod: (transaction) => transaction.paymentMethod.toLowerCase(),
@@ -50,7 +51,8 @@ export function sortTransactions(rows: Transaction[], sort: SortConfig): Transac
   return [...rows].sort((a, b) => {
     const left = value(a);
     const right = value(b);
-    return left < right ? -direction : left > right ? direction : 0;
+    if (left !== right) return left < right ? -direction : direction;
+    return sort.column === "date" ? direction * ((a.createdAt || 0) - (b.createdAt || 0)) : 0;
   });
 }
 
@@ -69,7 +71,14 @@ export function useTransactionGridSort() {
   return { sortConfig, handleSort };
 }
 
+export type PaymentStatusFilter = "all" | "paid" | "pending";
+const paymentFilterLabels: Record<PaymentStatusFilter, string> = {
+  all: "Todas", paid: "Pagas", pending: "Não pagas",
+};
+
 interface TransactionGridProps {
+  paymentFilter?: PaymentStatusFilter;
+  onCyclePaymentFilter?: () => void;
   rows: Transaction[];
   periodTransactions: Transaction[];
   paymentMethodConfigs: PaymentMethodConfig[];
@@ -82,7 +91,7 @@ interface TransactionGridProps {
 }
 
 export default function TransactionGrid({
-  rows, periodTransactions, paymentMethodConfigs, balance, sortConfig, onSort, onEdit, onDelete, onTogglePaid,
+  rows, periodTransactions, paymentMethodConfigs, balance, sortConfig, onSort, onEdit, onDelete, onTogglePaid, paymentFilter = "all", onCyclePaymentFilter,
 }: TransactionGridProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -246,9 +255,9 @@ export default function TransactionGrid({
   const renderDesktopRow = (t: Transaction, index: number) => (
     <TableRow key={t.id} onClick={() => onEdit(t)} sx={getRowSx(index)}>
       <TableCell align="center" onClick={(event) => event.stopPropagation()}>
-        <Tooltip title={t.isVirtual ? "Marcar ocorrência recorrente" : t.isPaid !== false ? "Pago" : "Não pago"}>
+        <Tooltip title={t.isVirtual ? "Marcar ocorrência recorrente" : t.isPaid === true ? "Pago" : "Não pago"}>
           <Checkbox
-            checked={t.isPaid !== false}
+            checked={t.isPaid === true}
             onChange={(event) => onTogglePaid(t.id, event.target.checked)}
             inputProps={{ "aria-label": `Status de pagamento de ${t.description}` }}
             size="small"
@@ -278,7 +287,7 @@ export default function TransactionGrid({
         {t.type === "income" ? <ArrowUpIcon titleAccess="Receita" sx={{ fontSize: 16, color: "success.main" }} /> : <ArrowDownIcon titleAccess="Despesa" sx={{ fontSize: 16, color: "error.main" }} />}
       </TableCell>
       <TableCell align="right" sx={{ fontFamily: "monospace", fontWeight: 600, color: t.type === "income" ? "success.main" : "error.main" }}>
-        {t.type === "expense" && "- "}{formatCurrency(t.amount || 0)}
+        {formatPrivateValue(`${t.type === "expense" ? "- " : ""}${formatCurrency(t.amount || 0)}`)}
       </TableCell>
       <TableCell align="center" onClick={(event) => event.stopPropagation()}>
         <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5 }}>
@@ -441,7 +450,7 @@ export default function TransactionGrid({
                   letterSpacing: "-0.02em",
                 }}
               >
-                {formatCurrency(balance)}
+                {formatPrivateValue(formatCurrency(balance))}
               </Typography>
             </CardContent>
           </Card>
@@ -508,7 +517,7 @@ export default function TransactionGrid({
               <FormControlLabel
                 label="Pago"
                 control={<Checkbox
-                  checked={selectedTransaction.isPaid !== false}
+                  checked={selectedTransaction.isPaid === true}
                   disabled={isUpdatingPayment}
                   onChange={(event) => void handleDetailPaymentChange(selectedTransaction, event.target.checked)}
                 />}
@@ -550,7 +559,22 @@ export default function TransactionGrid({
         <Table aria-label="Transações" size="small" stickyHeader={isDesktopVirtualized} sx={{ tableLayout: "fixed", minWidth: 720 }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ ...headerCellSx, width: 48, textAlign: "center" }}>Pago</TableCell>
+              <TableCell sx={{ ...headerCellSx, width: onCyclePaymentFilter ? 76 : 48, textAlign: "center" }}>
+                {onCyclePaymentFilter ? (
+                  <Tooltip title={`Filtro de pagamento: ${paymentFilterLabels[paymentFilter]}`}>
+                    <NixButton
+                      size="sm"
+                      variant={paymentFilter === "all" ? "ghost" : "soft"}
+                      onClick={() => { setPage(0); onCyclePaymentFilter(); }}
+                      aria-label={`Pago: ${paymentFilterLabels[paymentFilter]}`}
+                    >
+                      Pago {paymentFilter === "paid" ? <PaidFilterIcon sx={{ fontSize: 13 }} />
+                        : paymentFilter === "pending" ? <PendingFilterIcon sx={{ fontSize: 13 }} />
+                        : <FilterIcon sx={{ fontSize: 13 }} />}
+                    </NixButton>
+                  </Tooltip>
+                ) : "Pago"}
+              </TableCell>
               {renderSortableHeader("date", "Data", 96)}
               {renderSortableHeader("description", "Descrição")}
               {renderSortableHeader("category", "Categoria", 108)}
@@ -589,7 +613,7 @@ export default function TransactionGrid({
               <TableRow sx={{ bgcolor: isDarkMode ? alpha(theme.palette.background.default, 0.3) : alpha(theme.palette.grey[50], 0.5) }}>
                 <TableCell colSpan={6} align="right" sx={{ fontWeight: 600 }}>Total filtrado:</TableCell>
                 <TableCell align="right" sx={{ fontFamily: "monospace", fontWeight: 600, color: balance >= 0 ? "success.main" : "error.main" }}>
-                  {formatCurrency(balance)}
+                  {formatPrivateValue(formatCurrency(balance))}
                 </TableCell>
                 <TableCell />
               </TableRow>
