@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dashboard layout** — Align the recent transactions panel with the combined height of the expense panels on wide screens. Use the available space for up to twelve recent entries with internal scrolling.
+  - **Modified files** — `web/src/presentation/views/DashboardMainSection.tsx`, `web/src/presentation/widgets/RecentTransactionsWidget.tsx`, `web/e2e/audit/financial-overviews.spec.ts`
+
 ### Changed
 
 - **Orbit interface** — Adapt the mobile dashboard and desktop categories prototypes from Stitch. Reuse the same page headings, solid panels, financial metrics, chart containers, navigation states and control radii across web screens.

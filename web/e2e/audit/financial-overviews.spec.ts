@@ -38,9 +38,18 @@ test("abre as despesas do painel, filtra por pagamento e concilia as assinaturas
 
   await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
   const main = page.getByRole("main");
+  const recent = main.getByRole("region", { name: "Lançamentos recentes" });
   const method = main.getByRole("region", { name: "Despesas por método de pagamento" });
   const category = main.getByRole("region", { name: "Despesas por categoria", exact: true });
   await expect(method.getByRole("button", { name: "Ver despesas de Azul" })).toContainText(/R\$\s*121,00/);
+  await expect.poll(async () => {
+    const [recentBox, methodBox, categoryBox] = await Promise.all([
+      recent.boundingBox(), method.boundingBox(), category.boundingBox(),
+    ]);
+    return recentBox && methodBox && categoryBox
+      && Math.abs(recentBox.y - methodBox.y) <= 1
+      && Math.abs(recentBox.y + recentBox.height - categoryBox.y - categoryBox.height) <= 1;
+  }).toBe(true);
   await method.getByRole("button", { name: "Ver despesas de Azul" }).click();
   const detail = page.getByRole("dialog", { name: "Azul" });
   await expect(detail.getByText("Compra anterior")).toBeVisible();
@@ -91,6 +100,11 @@ test("abre as despesas do painel, filtra por pagamento e concilia as assinaturas
   await page.getByRole("button", { name: "Dez", exact: true }).click();
   await expect(main.getByText("Total mensal · Dez", { exact: true }).locator("..")).toContainText(/R\$\s*155,00/);
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Painel", exact: true }).click();
+  await expect(method.getByRole("button", { name: "Ver despesas de Pix" })).toBeVisible();
+  await expect.poll(async () => {
+    const [recentBox, methodBox] = await Promise.all([recent.boundingBox(), method.boundingBox()]);
+    return recentBox && methodBox && recentBox.y + recentBox.height < methodBox.y;
+  }).toBe(true);
   await method.getByRole("button", { name: "Ver despesas de Pix" }).click();
   const mobileDetails = page.getByRole("dialog", { name: "Pix" });
   await expect(mobileDetails.getByRole("button", { name: /Assinatura mensal/ })).toBeVisible();

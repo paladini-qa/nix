@@ -162,14 +162,14 @@ const DashboardMainSection: React.FC<DashboardMainSectionProps> = ({ userId, onE
       )}
 
       {showAnalysis && <>
-        {/* Dash grid: recent transactions (left) + expenses by category (right) */}
+        {/* Dash grid: recent transactions (left) + expense breakdowns (right) */}
         <Box
           sx={{
             mt: "24px",
             display: "grid",
             gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.4fr) minmax(0, 1fr)" },
             gap: "18px",
-            alignItems: "start",
+            alignItems: { xs: "start", lg: "stretch" },
           }}
         >
           <RecentTransactionsWidget transactions={filteredTransactions} onViewAll={() => navigate(VIEW_ROUTES.transactions)} />
