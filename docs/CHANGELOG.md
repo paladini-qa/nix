@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Release notes on main** — Publish a version tag for every update to main, including web and documentation changes. Include commit summaries, pull requests and the comparison with the preceding release. Attach the tested APK separately.
+  - **Modified files** — `.github/workflows/build-apk.yml`, `README.md`, `docs/CHANGELOG.md`
+
+
 - **Native Android preview** — Add an independent Kotlin and Jetpack Compose application with Supabase login, isolated demo, monthly totals, invoice and recurrence handling, search, filters and simple transaction editing.
   - **Added files** — `mobile/{settings.gradle,gradle.properties,gradlew,gradlew.bat,gradle/wrapper/gradle-wrapper.{jar,properties}}`, `mobile/app/build.gradle`, `mobile/app/src/main/AndroidManifest.xml`, `mobile/app/src/main/java/com/nix/finance/{MainActivity,Dashboard,Editor,FinanceModel,Ledger,Wire,Supabase}.kt`, `mobile/app/src/main/res/xml/data_extraction_rules.xml`, `mobile/app/src/main/res/mipmap-*/ic_launcher*`, `mobile/app/src/test/java/com/nix/finance/{LedgerTest,DashboardTest,SupabaseTest}.kt`
 

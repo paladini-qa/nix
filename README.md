@@ -111,6 +111,12 @@ npm run dev
 
 Acesse [http://localhost:3000](http://localhost:3000)
 
+## Releases
+
+Cada atualização da `main`, inclusive merges que alteram apenas a web ou a documentação, gera uma [release no GitHub](https://github.com/paladini-qa/nix/releases) com a tag `v2.0.<número de commits>`. A tag aponta para o commit publicado. A descrição reúne os títulos dos commits, os pull requests e a comparação com a versão anterior.
+
+O APK de teste é anexado quando o build Android e os testes terminam com sucesso. Se o build falhar, a release continua disponível. Execute novamente o workflow **Nix Release and Android APK** para anexar o APK que faltou. A reexecução preserva a tag e os arquivos já publicados.
+
 ## Android nativo
 
 Abra `mobile/` no Android Studio ou use o terminal a partir da raiz do repositório. Use JDK 21, Android SDK 36 e Build Tools 35.0.0. O aplicativo suporta Android 7.0 ou superior.

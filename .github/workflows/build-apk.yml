@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Nix Release and Android APK
 
 on:
   pull_request:
@@ -7,9 +7,6 @@ on:
       - '.github/workflows/build-apk.yml'
   push:
     branches: [main]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -47,23 +44,72 @@ jobs:
 
   release:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Publish changes on main
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          tag="v2.0.$(git rev-list --count "$GITHUB_SHA")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -1 "refs/tags/$tag")" = "$GITHUB_SHA" || {
+              echo "::error::A tag $tag já pertence a outro commit."
+              exit 1
+            }
+            if gh release view "$tag" --json url --jq .url; then
+              exit 0
+            fi
+          fi
+
+          base="${BEFORE:-$GITHUB_SHA^1}"
+          args=()
+          if git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            previous=$(git describe --tags --first-parent --abbrev=0 --match 'v[0-9]*' "$base" || true)
+            if [[ -n "$previous" ]]; then
+              args+=(--notes-start-tag "$previous")
+            fi
+          else
+            base=""
+          fi
+          {
+            echo '## Mudanças'
+            echo
+            git log --no-merges --reverse --format='- %s (%h)' "${base:+$base..}$GITHUB_SHA"
+            echo
+            echo 'O APK para Android é uma versão de teste. O GitHub o anexa após a validação do build.'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Nix $tag" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "${args[@]}"
+
+  attach-apk:
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - uses: actions/download-artifact@v4
         with:
           name: nix-android-debug
-      - name: Publish Android preview
+      - name: Attach tested APK
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
-          TAG="v2.0.$(git rev-list --count HEAD)"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" "nix-$TAG-debug.apk" --target "$GITHUB_SHA" --prerelease \
-              --title "Nix Android $TAG" --notes "Prévia nativa para Android em Kotlin e Jetpack Compose."
+          set -euo pipefail
+          apk="nix-$TAG-debug.apk"
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if ! grep -Fxq "$apk" <<< "$assets"; then
+            gh release upload "$TAG" "$apk"
           fi
