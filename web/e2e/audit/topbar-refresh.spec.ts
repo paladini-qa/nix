@@ -11,7 +11,6 @@ test("recarrega dados da barra superior e preserva a tela e os filtros", async (
     user_id: user.id, amount: 80, type: "expense", category: "Food", payment_method: "Pix",
     is_paid: false, created_at: "2026-11-05T12:00:00Z", ...row,
   }));
-  let pendingCount = 0;
   let delayResponse: Promise<void> | undefined;
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -35,12 +34,6 @@ test("recarrega dados da barra superior e preserva a tela e os filtros", async (
       await delayResponse;
       return route.fulfill({ json: transactions });
     }
-    if (pathname.endsWith("/pluggy_imports") && route.request().method() === "HEAD") {
-      return route.fulfill({ status: 200, headers: {
-        "Content-Range": pendingCount ? `0-${pendingCount - 1}/${pendingCount}` : "*/0",
-        "Access-Control-Expose-Headers": "Content-Range",
-      } });
-    }
     return route.fulfill({ json: [] });
   });
 
@@ -54,7 +47,6 @@ test("recarrega dados da barra superior e preserva a tela e os filtros", async (
   let pageLoads = 0;
   page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) pageLoads += 1; });
   transactions[0].description = "Compra de novembro atualizada";
-  pendingCount = 2;
   let proceed!: () => void;
   delayResponse = new Promise<void>((resolve) => { proceed = resolve; });
   await refresh.click();
@@ -63,7 +55,6 @@ test("recarrega dados da barra superior e preserva a tela e os filtros", async (
   proceed();
 
   await expect(main.getByText("Compra de novembro atualizada", { exact: true })).toBeVisible();
-  await expect(page.getByRole("complementary").getByLabel("2 para revisar")).toBeVisible();
   await expect(page.getByText("Dados atualizados.")).toBeVisible();
   await expect(refresh).toBeEnabled();
 

@@ -6,7 +6,7 @@ import { calculateInvoiceDueDate, getInstallmentAmounts } from "@/domain/usecase
 import type { Transaction } from "@/domain/entities";
 import { useAppStore } from "@/presentation/hooks/useAppStore";
 import { useTransactionsQuery } from "@/presentation/hooks/useTransactionsQuery";
-import { pluggyKey, usePluggyCount } from "@/presentation/hooks/usePluggyImports";
+import { pluggyKey } from "@/presentation/hooks/usePluggyImports";
 import { useWalletSync } from "@/presentation/hooks/useWalletSync";
 import { useSettings, useNotification } from "@/presentation/contexts";
 import { ROUTE_VIEWS, VIEW_ROUTES } from "@/presentation/routes";
@@ -43,7 +43,6 @@ interface AppShellProps {
 const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const { data: pluggyPendingCount = 0 } = usePluggyCount(session.user.id, !isMobile);
   const { showSuccess, showError, showWarning } = useNotification();
   const location = useLocation();
   const navigate = useNavigate();
@@ -243,8 +242,7 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
       const results = await Promise.allSettled([
         refetch(options),
         queryClient.invalidateQueries({
-          queryKey: pluggyKey(session.user.id),
-          predicate: ({ queryKey }) => queryKey[2] === "count" || queryKey[2] === "imports",
+          queryKey: [...pluggyKey(session.user.id), "imports"],
         }, options),
       ]);
 
@@ -271,7 +269,6 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
       {!isMobile && (
         <Sidebar
           currentView={currentView}
-          pendingCount={pluggyPendingCount}
           onNavigate={handleNavigate}
           onLogout={handleLogout}
           displayName={displayName}

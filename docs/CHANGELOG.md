@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Pending transactions menu** — Remove the desktop sidebar entry, its count, and the mobile shortcut. Access the Pluggy review inbox from the profile’s bank connections.
+  - **Modified files** — `web/src/presentation/layouts/shell/{AppShell,Sidebar}.tsx`, `web/src/presentation/views/TransactionsView.tsx`, `web/src/presentation/hooks/usePluggyImports.ts`, `web/e2e/audit/{pluggy-review,topbar-refresh}.spec.ts`, `docs/REQUIREMENTS.md`
+
 ### Added
 
 - **Release notes on main** — Publish a version tag for every update to main, including web and documentation changes. Include commit summaries, pull requests and the comparison with the preceding release. Attach the tested APK separately.
