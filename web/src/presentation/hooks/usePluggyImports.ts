@@ -29,21 +29,6 @@ export const pluggyKey = (userId: string) => ["pluggy", userId];
 export const pluggyQueryOptions = { meta: { persist: false }, retry: false, gcTime: 0 } as const;
 export const PLUGGY_PAGE_SIZE = 20;
 
-export function usePluggyCount(userId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: [...pluggyKey(userId), "count"],
-    ...pluggyQueryOptions,
-    enabled,
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { error, count } = await supabase.from("pluggy_imports").select("id", { count: "exact", head: true })
-        .eq("user_id", userId).eq("status", "pending");
-      if (error) throw error;
-      return count ?? 0;
-    },
-  });
-}
-
 export function usePluggyImports(userId: string, page: number) {
   return useQuery({
     queryKey: [...pluggyKey(userId), "imports", page],

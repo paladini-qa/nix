@@ -649,7 +649,7 @@ Comprehensive regression scenarios for installment groups, recurrence plans, sha
 
 O piloto pessoal vincula um cartão em reais a um método de pagamento do Nix em **Perfil → Conexões bancárias**. A primeira busca importa a fatura fechada mais recente. As próximas incluem novas faturas fechadas. Pagamentos de fatura identificados pela Pluggy ficam fora da importação.
 
-Em **Transações pendentes**, a pessoa pode editar e salvar um rascunho, aprovar com pagamento pendente, vincular a um lançamento existente ou descartar. O descarte permanece nas próximas buscas. Importações aguardando revisão ficam fora da lista de transações, dos saldos e dos gráficos.
+Em **Perfil → Conexões bancárias → Gerenciar**, a fila **Transações pendentes** permite editar e salvar um rascunho, aprovar com pagamento pendente, vincular a um lançamento existente ou descartar. O descarte permanece nas próximas buscas. Importações aguardando revisão ficam fora da lista de transações, dos saldos e dos gráficos.
 
 **Buscar agora** lê os dados disponíveis na Pluggy. O Meu Pluggy atualiza a conexão aproximadamente a cada 24 horas. Uma notificação assinada permite a busca automática após a atualização. A execução diária do Supabase pode servir de contingência.
 

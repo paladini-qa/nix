@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("reviews Pluggy imports before posting them from desktop and mobile", async ({ page }) => {
+test("opens the Pluggy review through the profile on desktop and mobile", async ({ page }) => {
   const user = { id: "707781c6-9ac3-449a-a818-f7e46b4c1804", email: "audit@example.test", user_metadata: {} };
   const sample = [
     { id: "purchase", description: "Compra no cartão", amount: 79.9 },
@@ -49,9 +49,7 @@ test("reviews Pluggy imports before posting them from desktop and mobile", async
         "Content-Range": rows.size ? `0-${rows.size - 1}/${rows.size}` : "*/0",
         "Access-Control-Expose-Headers": "Content-Range",
       };
-      return route.request().method() === "HEAD"
-        ? route.fulfill({ status: 200, headers })
-        : route.fulfill({ headers, json: [...rows.values()] });
+      return route.fulfill({ headers, json: [...rows.values()] });
     }
     if (pathname.endsWith("/pluggy-pilot")) {
       const body = route.request().postDataJSON();
@@ -80,11 +78,14 @@ test("reviews Pluggy imports before posting them from desktop and mobile", async
   });
 
   await page.goto("/transactions", { waitUntil: "domcontentloaded" });
-  await page.getByRole("complementary").getByText("Transações pendentes", { exact: true }).click();
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByRole("button", { name: "Transações", exact: true })).toBeVisible();
+  await expect(sidebar.getByText("Transações pendentes", { exact: true })).toHaveCount(0);
+  await sidebar.getByText("Auditoria", { exact: true }).click();
+  const profile = page.getByRole("dialog", { name: "Perfil" });
+  await profile.getByRole("link", { name: "Gerenciar" }).click();
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { name: "Transações pendentes" })).toBeVisible();
-  await expect(page.getByRole("complementary").getByLabel("3 para revisar")).toBeVisible();
-  await main.getByRole("button", { name: "Conexões bancárias" }).click();
   await main.getByRole("combobox", { name: "Cartão no Meu Pluggy" }).click();
   await page.getByRole("option", { name: /Cartão do banco/ }).click();
   await main.getByRole("combobox", { name: "Método de pagamento no Nix" }).click();
@@ -122,7 +123,9 @@ test("reviews Pluggy imports before posting them from desktop and mobile", async
   await main.getByRole("button", { name: /Compra revisada/ }).click();
   await expect(page.getByRole("dialog", { name: "Compra revisada" }).getByRole("checkbox", { name: "Pago" })).not.toBeChecked();
   await page.keyboard.press("Escape");
-  await main.getByRole("link", { name: "Transações pendentes" }).click();
+  await expect(main.getByRole("link", { name: "Transações pendentes" })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Perfil" }).click();
+  await profile.getByRole("link", { name: "Gerenciar" }).click();
   await expect(main.getByRole("heading", { name: "Transações pendentes" })).toBeVisible();
   expect(actions).toEqual(["save", "approve", "link", "discard"]);
   expect(ledgerMutations).toBe(0);

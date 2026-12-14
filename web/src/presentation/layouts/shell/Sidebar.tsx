@@ -2,7 +2,6 @@ import NixLogo from "@/presentation/components/ui/NixLogo";
 import React from "react";
 import {
   Box,
-  Chip,
   List,
   ListItem,
   ListItemButton,
@@ -21,7 +20,6 @@ import {
   CreditCard as CreditCardIcon,
   Category as CategoryIcon,
   Payment as PaymentIcon,
-  MoveToInboxOutlined as InboxIcon,
   TrendingUp as InvestmentsIcon,
   Subscriptions as SubscriptionsIcon,
   Description as FiscalIcon,
@@ -36,7 +34,6 @@ const MotionListItemButton = motion.create(ListItemButton);
 
 interface SidebarProps {
   currentView: AppCurrentView;
-  pendingCount: number;
   onNavigate: (view: AppCurrentView) => void;
   onLogout: () => void;
   displayName: string;
@@ -81,7 +78,6 @@ const itemVariants = {
 
 const Sidebar: React.FC<SidebarProps> = ({
   currentView,
-  pendingCount,
   onNavigate,
   onLogout,
   displayName,
@@ -95,7 +91,6 @@ const Sidebar: React.FC<SidebarProps> = ({
   const mainNavItems: NavItem[] = [
     { icon: DashboardIcon, label: t("nav.dashboard"), id: "dashboard" },
     { icon: WalletIcon, label: t("nav.transactions"), id: "transactions" },
-    { icon: InboxIcon, label: "Transações pendentes", id: "pendingTransactions" },
   ];
 
   const resourcesNavItems: NavItem[] = [
@@ -172,9 +167,6 @@ const Sidebar: React.FC<SidebarProps> = ({
               sx: { transition: "all 0.12s", lineHeight: 1 },
             }}
           />
-          {item.id === "pendingTransactions" && pendingCount > 0 && (
-            <Chip size="small" color="primary" label={pendingCount} aria-label={`${pendingCount} para revisar`} />
-          )}
         </MotionListItemButton>
       </ListItem>
     );
