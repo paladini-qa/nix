@@ -273,7 +273,36 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   getPaymentMethodConfig,
 }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const isMobileViewport = useMediaQuery(theme.breakpoints.down("md"));
+  const isNarrowViewport = useMediaQuery(theme.breakpoints.down("sm"));
+  const isShortViewport = useMediaQuery("(max-height: 500px)");
+  const isMobile = isNarrowViewport || (isMobileViewport && isShortViewport);
+  const drawerClass = [
+    "transaction-form-drawer",
+    isMobileViewport && "nix-mobile-overlay",
+    isMobileViewport && isShortViewport && "transaction-form-drawer--compact",
+  ].filter(Boolean).join(" ");
+  const fieldsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const fields = fieldsRef.current;
+    if (!isOpen || !isMobileViewport || !fields || typeof ResizeObserver === "undefined") return;
+
+    let previousHeight = fields.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const height = fields.clientHeight;
+      const focused = document.activeElement;
+      if (height < previousHeight && focused instanceof HTMLElement && fields.contains(focused)) {
+        const { top, bottom } = fields.getBoundingClientRect();
+        const input = focused.getBoundingClientRect();
+        if (input.bottom > bottom - 12) fields.scrollTop += input.bottom - bottom + 12;
+        else if (input.top < top + 12) fields.scrollTop += input.top - top - 12;
+      }
+      previousHeight = height;
+    });
+    observer.observe(fields);
+    return () => observer.disconnect();
+  }, [isOpen, isMobileViewport]);
   const isDarkMode = theme.palette.mode === "dark";
   const { getPaymentMethodColor } = useSettings();
 
@@ -735,7 +764,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
   return (
     <Drawer
       anchor="right"
-      className="transaction-form-drawer"
+      className={drawerClass}
       open={isOpen}
       onClose={isSubmitting ? undefined : onClose}
       elevation={0}
@@ -756,6 +785,11 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         sx: {
           width: isMobile ? SIDE_PANEL_WIDTH_MOBILE : SIDE_PANEL_WIDTH,
           maxWidth: "100vw",
+          ...(isMobileViewport && {
+            paddingTop: "env(safe-area-inset-top, 0px)",
+            paddingLeft: "env(safe-area-inset-left, 0px)",
+            paddingRight: "env(safe-area-inset-right, 0px)",
+          }),
           overflow: "hidden",
           bgcolor: isDarkMode ? theme.palette.background.default : "#FAFBFC",
           backgroundImage: "none", // Remove o overlay do MUI
@@ -789,6 +823,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
       >
         {/* Top Bar com Breadcrumb e Fechar */}
         <Box
+          className="transaction-form-top"
           sx={{
             display: "flex",
             alignItems: "center",
@@ -800,6 +835,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         >
           {/* Breadcrumb estilo Notion */}
           <Box
+            className="transaction-form-breadcrumb"
             sx={{
               display: "flex",
               alignItems: "center",
@@ -850,8 +886,8 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
             disabled={isSubmitting}
             size="small"
             sx={{
-              width: 32,
-              height: 32,
+              width: isMobileViewport ? 44 : 32,
+              height: isMobileViewport ? 44 : 32,
               borderRadius: "10px",
               bgcolor: isDarkMode
                 ? alpha("#FFFFFF", 0.05)
@@ -871,6 +907,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
         {/* Título principal com ícone */}
         <Box
+          className="transaction-form-heading"
           sx={{
             px: 3,
             pb: 2.5,
@@ -880,6 +917,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         >
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Box
+              className="transaction-form-heading-icon"
               sx={{
                 width: 44,
                 height: 44,
@@ -931,6 +969,7 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
                 {editTransaction ? "Editar Transação" : "Nova Transação"}
               </Typography>
               <Typography
+                className="transaction-form-heading-hint"
                 variant="caption"
                 color="text.secondary"
                 fontWeight={500}
@@ -959,13 +998,15 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
         }}
       >
         <Box
+          ref={fieldsRef}
           sx={{
             flex: 1,
             minHeight: 0,
+            scrollPaddingBlock: "12px",
             overscrollBehaviorY: "contain",
             overflowY: "auto",
             overflowX: "hidden",
-            px: 3,
+            px: isMobile ? 1.5 : 3,
             pt: 2,
             pb: 3,
             "&::-webkit-scrollbar": {
@@ -1875,10 +1916,11 @@ const TransactionForm: React.FC<TransactionFormProps> = ({
 
         {/* ====== BOTTOM ACTION BAR ====== */}
         <Box
+          className="transaction-form-actions"
           sx={{
             flexShrink: 0,
             p: 2.5,
-            pb: isMobile
+            pb: isMobileViewport
               ? "calc(20px + env(safe-area-inset-bottom, 0px))"
               : 2.5,
             bgcolor: isDarkMode

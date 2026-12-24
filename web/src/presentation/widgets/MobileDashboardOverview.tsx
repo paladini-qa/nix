@@ -23,6 +23,7 @@ const MOBILE_SHORTCUTS = [
 ];
 
 const amountFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const signedAmountFormatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", signDisplay: "exceptZero" });
 const dayFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
 const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "long" });
 
@@ -53,7 +54,7 @@ export function MobileDashboardShortcuts() {
       <Box
         role="region"
         aria-labelledby="mobile-dashboard-shortcuts"
-        sx={{ display: "flex", gap: 0.5, overflowX: "auto", scrollSnapType: "x proximity", pb: 0.5 }}
+        sx={{ display: "flex", minWidth: 0, gap: 0.5, overflowX: "auto", scrollSnapType: "x proximity", pb: 0.5 }}
       >
         {MOBILE_SHORTCUTS.map(({ to, icon: Icon, label, color }) => (
           <ButtonBase
@@ -61,7 +62,7 @@ export function MobileDashboardShortcuts() {
             component={Link}
             to={to}
             sx={{
-              flex: "0 0 70px", flexDirection: "column", gap: 0.5, py: 0.75,
+              flex: "1 0 4.5rem", minWidth: 0, flexDirection: "column", gap: 0.5, py: 0.75,
               borderRadius: "14px", scrollSnapAlign: "start", color: "text.primary",
               "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
             }}
@@ -73,7 +74,7 @@ export function MobileDashboardShortcuts() {
             })}>
               <Icon sx={{ fontSize: 20 }} />
             </Box>
-            <Typography variant="caption" fontWeight={650} sx={{ fontSize: 10.5, lineHeight: 1.15, textAlign: "center" }}>
+            <Typography variant="caption" fontWeight={650} sx={{ fontSize: "0.656rem", lineHeight: 1.15, textAlign: "center", overflowWrap: "anywhere" }}>
               {to === VIEW_ROUTES.paymentMethods ? t(label) : label}
             </Typography>
           </ButtonBase>
@@ -83,13 +84,14 @@ export function MobileDashboardShortcuts() {
   );
 }
 
-function Amount({ value, isPrivate, color, size = 23 }: {
+function Amount({ value, isPrivate, color, size = "1.4375rem", signed = false }: {
   value: number;
   isPrivate: boolean;
   color: string;
-  size?: number;
+  size?: string;
+  signed?: boolean;
 }) {
-  const parts = isPrivate ? [] : amountFormatter.formatToParts(value);
+  const parts = isPrivate ? [] : (signed ? signedAmountFormatter : amountFormatter).formatToParts(value);
   return (
     <Typography component="span" sx={{
       display: "block", color, fontSize: size, lineHeight: 1.14, fontWeight: 750,
@@ -140,22 +142,25 @@ export default function MobileDashboardOverview({
           {hasDateRange ? "Fluxo do período" : `Fluxo de ${monthName}`}
         </Typography>
         <Typography variant="body2" color="text.secondary">Saldo do fluxo</Typography>
-        <Amount value={summary.balance} isPrivate={isPrivate} color="text.primary" size={32} />
+        <Amount value={summary.balance} isPrivate={isPrivate} color="text.primary" size="2rem" />
         {!isPrivate && movements > 0 && (
           <Box aria-hidden sx={{ display: "flex", height: 6, my: 1.5, borderRadius: "999px", overflow: "hidden", bgcolor: expenseColor }}>
             <Box sx={{ width: `${incomeShare}%`, bgcolor: incomeColor }} />
           </Box>
         )}
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1, mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
+        <Box sx={{
+          display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9rem), 1fr))",
+          gap: 1.5, mt: 1.5, pt: 1.5, borderTop: 1, borderColor: "divider",
+        }}>
           {[
             { label: "Entradas", value: summary.totalIncome, color: incomeColor, icon: <ArrowDownLeft size={15} /> },
-            { label: "Saídas", value: summary.totalExpense, color: expenseColor, icon: <ArrowUpRight size={15} /> },
+            { label: "Saídas", value: -summary.totalExpense, color: expenseColor, icon: <ArrowUpRight size={15} /> },
           ].map(({ label, value, color, icon }) => (
-            <Box key={label} sx={{ minWidth: 0, "&:last-of-type": { borderLeft: 1, borderColor: "divider", pl: 1.5 } }}>
+            <Box key={label} sx={{ minWidth: 0 }}>
               <Stack direction="row" gap={0.5} alignItems="center" color="text.secondary" mb={0.5}>
                 {icon}<Typography variant="body2" fontWeight={600}>{label}</Typography>
               </Stack>
-              <Amount value={value} isPrivate={isPrivate} color={isPrivate ? "text.primary" : color} />
+              <Amount value={value} isPrivate={isPrivate} color={isPrivate ? "text.primary" : color} signed />
             </Box>
           ))}
         </Box>
@@ -172,7 +177,7 @@ export default function MobileDashboardOverview({
               const date = dayjs(due);
               return (
                 <Box component="li" key={tx.id} sx={{
-                  display: "grid", gridTemplateColumns: "44px minmax(0, 1fr) minmax(0, max-content)",
+                  display: "grid", gridTemplateColumns: "44px minmax(0, 1fr) fit-content(44%)",
                   alignItems: "center", gap: 1.25, py: 1.25, borderBottom: "1px solid", borderColor: "divider",
                 }}>
                   <Box component="time" dateTime={due} aria-label={dayFormatter.format(date.toDate())} sx={{
@@ -186,7 +191,7 @@ export default function MobileDashboardOverview({
                     <Typography variant="body2" fontWeight={700}>{tx.description}</Typography>
                     <Typography variant="caption" color="text.secondary">{tx.category ? categoryLabel(tx.category) : paymentMethodLabel(tx.paymentMethod)}</Typography>
                   </Box>
-                  <Typography variant="body2" fontWeight={700} textAlign="right" sx={{ color: isPrivate ? "text.secondary" : expenseColor, whiteSpace: "nowrap" }}>
+                  <Typography variant="body2" fontWeight={700} textAlign="right" sx={{ color: isPrivate ? "text.secondary" : expenseColor, minWidth: 0, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>
                     {hideAmount(-tx.amount)}
                   </Typography>
                 </Box>

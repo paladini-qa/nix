@@ -23,12 +23,8 @@ const OfflineBanner: React.FC<OfflineBannerProps> = ({ isOnline, pendingCount })
           exit={{ opacity: 0, y: -12, scaleY: 0.8 }}
           transition={{ type: "spring", stiffness: 500, damping: 32 }}
           style={{
-            position: "fixed",
-            top: 64, // abaixo do MobileHeader
-            left: 0,
-            right: 0,
-            zIndex: 1099,
             display: "flex",
+            paddingInline: 12,
             justifyContent: "center",
             paddingTop: 6,
             paddingBottom: 4,

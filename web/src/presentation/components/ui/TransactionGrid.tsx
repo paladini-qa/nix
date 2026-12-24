@@ -466,22 +466,31 @@ export default function TransactionGrid({
       )}
 
       <Dialog
+        className="nix-mobile-overlay"
         open={Boolean(selectedTransaction)}
         onClose={() => setDetailId(null)}
         fullWidth
         maxWidth="xs"
         aria-labelledby={detailTitleId}
+        slotProps={{ paper: { sx: {
+          my: 0,
+          ml: "max(12px, env(safe-area-inset-left, 0px))",
+          mr: "max(12px, env(safe-area-inset-right, 0px))",
+          width: "100%",
+          maxHeight: "calc(100% - max(12px, env(safe-area-inset-top, 0px)) - max(12px, env(safe-area-inset-bottom, 0px)))",
+        } } }}
       >
         {selectedTransaction && (
           <>
-            <DialogTitle id={detailTitleId} sx={{ overflowWrap: "anywhere" }}>
+            <DialogTitle id={detailTitleId} sx={{ overflowWrap: "anywhere", px: 2, py: 1.5 }}>
               {selectedTransaction.description}
             </DialogTitle>
-            <DialogContent dividers>
+            <DialogContent dividers sx={{ px: 2, overscrollBehaviorY: "contain" }}>
               <Typography
                 variant="h5"
                 fontWeight={700}
                 color={selectedTransaction.type === "income" ? "success.main" : "error.main"}
+                sx={{ overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}
               >
                 {mobileAmount(selectedTransaction)}
               </Typography>
@@ -490,9 +499,9 @@ export default function TransactionGrid({
                 sx={{
                   my: 2,
                   display: "grid",
-                  gridTemplateColumns: "auto minmax(0, 1fr)",
+                  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.25fr)",
                   gap: 1.25,
-                  "& dt": { color: "text.secondary" },
+                  "& dt": { color: "text.secondary", overflowWrap: "anywhere" },
                   "& dd": { m: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
                 }}
               >

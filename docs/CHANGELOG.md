@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Added files** — `web/src/shared/theme/surfaces.ts`, `web/src/presentation/components/ui/PageHeader.tsx`
   - **Modified files** — `docs/DESIGN_SYSTEM.md`, `web/src/shared/theme/{colors,index}.ts`, `web/src/styles/{index,radix-theme}.css`, `web/src/presentation/layouts/{shell/{Sidebar,Topbar},mobile/MobileNavigation}.tsx`, `web/src/presentation/views/{CategoriesView,DashboardMainSection,FiscalReportView,InvestmentsView,PaymentMethodsView,SubscriptionsView,TransactionsView}.tsx`, `web/src/presentation/widgets/{CategoryBreakdown,FinancialOverview,FinancialOverviewTable,MobileDashboardOverview,RecentTransactionsWidget,SummaryCards}.tsx`, `web/src/presentation/components/ui/TransactionGrid.tsx`
 
+### Fixed
+
+- **Responsive dashboard and transactions** — Fit the mobile heading, period control and dock around the browser’s usable area. Keep the transaction search, filters, details and editor usable at narrow widths and with the keyboard open.
+  - **Design reference** — [Nix Orbit for responsive web in Stitch](https://stitch.withgoogle.com/projects/16827566791141147780)
+  - **Added file** — `web/src/presentation/layouts/mobile/useMobileVisualViewport.ts`
+  - **Modified files** — `web/index.html`, `web/src/styles/index.css`, `web/src/presentation/layouts/{mobile/{MobileHeader,MobileNavigation},shell/AppShell}.tsx`, `web/src/presentation/components/{banners/{OfflineBanner,WalletDraftBanner},ui/{DateFilter,MobileTransactionRow,SearchBar,TransactionGrid}}.tsx`, `web/src/presentation/{forms/TransactionForm,panels/GlobalSearch,views/TransactionsView,widgets/MobileDashboardOverview}.tsx` and `web/e2e/audit/{mobile-dashboard,transactions}.spec.ts`
+
 ### Changed
 
 - **Dashboard, transactions and categories** — Open payment method and category expenses in the transaction grid for the dashboard’s filtered period. Show newest transactions first, with creation time breaking same-day ties. Cycle paid, unpaid and all records from the Paid header. Show category comparisons and a sortable category table.
