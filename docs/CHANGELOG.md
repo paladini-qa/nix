@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Standalone Android preview** — Retire the Kotlin/Compose app and automated APK builds. GitHub releases continue to publish version tags and notes for the web project.
+  - **Removed files** — standalone Android project in `mobile/` and `.github/workflows/build-apk.yml`
+  - **Added file** — `.github/workflows/release.yml`
+  - **Modified files** — `.gitattributes`, `.gitignore`, `README.md`, `docs/{REQUIREMENTS,DESIGN_SYSTEM}.md` and `web/src/presentation/layouts/shell/ProfileModal.tsx`
+
 ### Changed
 
 - **Orbit interface** — Adapt the mobile dashboard and desktop categories prototypes from Stitch. Reuse the same page headings, solid panels, financial metrics, chart containers, navigation states and control radii across web screens.

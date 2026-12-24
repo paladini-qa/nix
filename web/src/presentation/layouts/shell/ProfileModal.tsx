@@ -37,7 +37,6 @@ import {
 import { supabase } from "@/infrastructure/database/supabaseClient";
 import { refreshWebVersion } from "@/infrastructure/web/appUpdate";
 
-const ANDROID_RELEASES_URL = "https://github.com/paladini-qa/nix/releases/latest";
 
 interface ProfileModalProps {
   open: boolean;
@@ -343,11 +342,6 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose, onLogout }) 
                   {updateStatus === "checking" ? "Verificando versão…" : "Atualizar versão"}
                 </NixButton>
               )}
-              {platform === "android" && (
-                <NixButton size="sm" variant="soft" asChild>
-                  <a href={ANDROID_RELEASES_URL}>Atualizar versão</a>
-                </NixButton>
-              )}
             </Box>
             {updateStatus === "checking" && (
               <Typography role="status" variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
@@ -358,11 +352,6 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose, onLogout }) 
               <Alert severity="error" sx={{ mt: 1.5 }}>
                 Não foi possível atualizar a versão. Confira a conexão e tente novamente.
               </Alert>
-            )}
-            {platform === "android" && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
-                Abre a página oficial para baixar e instalar o APK.
-              </Typography>
             )}
           </Box>
 

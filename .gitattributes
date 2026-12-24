@@ -1,3 +1,2 @@
 web/android/gradlew text eol=lf
-mobile/gradlew text eol=lf
 *.bat whitespace=cr-at-eol
