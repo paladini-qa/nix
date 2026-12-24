@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect } from "react";
+import React, { Suspense, lazy, useCallback, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Alert, Box, useMediaQuery, useTheme } from "@mui/material";
@@ -17,6 +17,7 @@ import AppViewSwitcher from "@/presentation/layouts/shell/AppViewSwitcher";
 import ProfileModal from "@/presentation/layouts/shell/ProfileModal";
 import GlobalSearch from "@/presentation/panels/GlobalSearch";
 import { MobileHeader, MobileNavigation } from "@/presentation/layouts/mobile";
+import { useMobileVisualViewport } from "@/presentation/layouts/mobile/useMobileVisualViewport";
 import TransactionForm from "@/presentation/forms/TransactionForm";
 import TransactionOptionsPanel from "@/presentation/panels/TransactionOptionsPanel";
 import SharedOptionsDialog from "@/presentation/components/ui/SharedOptionsDialog";
@@ -43,6 +44,8 @@ interface AppShellProps {
 const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const mobileMainRef = useRef<HTMLElement>(null);
+  useMobileVisualViewport(isMobile);
   const { showSuccess, showError, showWarning } = useNotification();
   const location = useLocation();
   const navigate = useNavigate();
@@ -186,6 +189,10 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
   const normalizedPath = location.pathname.replace(/\/$/, "") || "/";
   const currentView: AppCurrentView = (ROUTE_VIEWS[normalizedPath] as AppCurrentView) ?? "dashboard";
 
+  useLayoutEffect(() => {
+    if (mobileMainRef.current) mobileMainRef.current.scrollTop = 0;
+  }, [normalizedPath]);
+
   React.useEffect(() => {
     if (!Object.hasOwn(ROUTE_VIEWS, normalizedPath)) {
       navigate(VIEW_ROUTES.dashboard, { replace: true });
@@ -265,7 +272,7 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
   );
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
+    <Box sx={{ display: "flex", minHeight: isMobile ? 0 : "100vh", bgcolor: "background.default" }}>
       {!isMobile && (
         <Sidebar
           currentView={currentView}
@@ -320,7 +327,11 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
       )}
 
       {isMobile && (
-        <>
+        <Box className="nix-mobile-shell" sx={{
+          display: "flex", flexDirection: "column", width: "100%", minWidth: 0,
+          height: "var(--nix-mobile-viewport-height, 100vh)",
+          "@supports (height: 100dvh)": { height: "var(--nix-mobile-viewport-height, 100dvh)" },
+        }}>
           <MobileHeader
             isDashboard={currentView === "dashboard"}
             onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -331,58 +342,49 @@ const AppShell: React.FC<AppShellProps> = ({ session }) => {
           <OfflineBanner isOnline={isOnline} pendingCount={pendingCount} />
           <Box
             component="main"
+            ref={mobileMainRef}
             data-pull-to-refresh-container
             sx={{
-              flexGrow: 1,
-              px: currentView === "nixai" ? 0 : 2,
-              pt: currentView === "nixai"
-                ? "calc(64px + env(safe-area-inset-top, 0px))"
-                : "calc(64px + env(safe-area-inset-top, 0px) + 16px)",
-              pb: "calc(88px + env(safe-area-inset-bottom, 0px))",
-              width: "100%",
+              flex: "1 1 0", minHeight: 0, minWidth: 0, width: "100%",
               overflowX: "hidden",
               overflowY: isFormOpen || currentView === "nixai" ? "hidden" : "auto",
-              display: currentView === "nixai" ? "flex" : "block",
-              flexDirection: "column",
-              height: currentView === "nixai"
-                ? "calc(100vh - 64px - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))"
-                : "auto",
+              overscrollBehaviorY: "contain",
+              scrollPaddingBlock: "12px",
+              pb: currentView === "nixai" ? 0 : 2,
+              pt: currentView === "nixai" ? 0 : 1.5,
             }}
           >
-            <motion.div onPanStart={onPanStart} onPan={onPan} onPanEnd={onPanEnd} style={{ touchAction: "pan-y" }}>
-              <PullToRefreshIndicator
-                isRefreshing={isRefreshing}
-                isPulling={isPulling}
-                y={y}
-                opacity={indicatorOpacity}
-                scale={indicatorScale}
-                rotation={indicatorRotation}
-              />
-              {transactionLoadError}
-              <Suspense fallback={null}>
-                <AppViewSwitcher currentView={currentView} session={session} />
-              </Suspense>
-            </motion.div>
+            <Box className="nix-mobile-content" sx={{ height: currentView === "nixai" ? "100%" : undefined }}>
+              <motion.div onPanStart={onPanStart} onPan={onPan} onPanEnd={onPanEnd} style={{ touchAction: "pan-y pinch-zoom" }}>
+                <PullToRefreshIndicator
+                  isRefreshing={isRefreshing}
+                  isPulling={isPulling}
+                  y={y}
+                  opacity={indicatorOpacity}
+                  scale={indicatorScale}
+                  rotation={indicatorRotation}
+                />
+                {transactionLoadError}
+                <Suspense fallback={null}>
+                  <AppViewSwitcher currentView={currentView} session={session} />
+                </Suspense>
+              </motion.div>
+            </Box>
           </Box>
-        </>
-      )}
-
-      {isMobile && (
-        <MobileNavigation
-          currentView={currentView}
-          onNavigate={handleNavigate}
-          onOpenProfile={() => setIsProfileModalOpen(true)}
-          onOpenNewTransaction={handleOpenNewTransaction}
-        />
-      )}
-
-      {/* Banner de captura do Google Wallet */}
-      {isMobile && (
-        <WalletDraftBanner
-          draft={walletDraft}
-          onConfirm={handleWalletConfirm}
-          onDismiss={handleWalletDismiss}
-        />
+          <Box className="nix-mobile-dock">
+            <WalletDraftBanner
+              draft={walletDraft}
+              onConfirm={handleWalletConfirm}
+              onDismiss={handleWalletDismiss}
+            />
+            <MobileNavigation
+              currentView={currentView}
+              onNavigate={handleNavigate}
+              onOpenProfile={() => setIsProfileModalOpen(true)}
+              onOpenNewTransaction={handleOpenNewTransaction}
+            />
+          </Box>
+        </Box>
       )}
 
       {/* Modals & Dialogs */}

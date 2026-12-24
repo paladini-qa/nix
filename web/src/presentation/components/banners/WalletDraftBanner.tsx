@@ -8,8 +8,6 @@ interface WalletDraftBannerProps {
   draft: WalletTransaction | null;
   onConfirm: (draft: WalletTransaction) => void;
   onDismiss: () => void;
-  /** Altura da bottom nav em px para posicionamento */
-  navHeight?: number;
 }
 
 const AUTO_DISMISS_MS = 12_000;
@@ -18,7 +16,6 @@ const WalletDraftBanner: React.FC<WalletDraftBannerProps> = ({
   draft,
   onConfirm,
   onDismiss,
-  navHeight = 80,
 }) => {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
@@ -51,11 +48,11 @@ const WalletDraftBanner: React.FC<WalletDraftBannerProps> = ({
           exit={{ y: 120, opacity: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 32 }}
           style={{
-            position: "fixed",
-            bottom: `calc(${navHeight}px + env(safe-area-inset-bottom, 0px) + 12px)`,
-            left: 12,
-            right: 12,
-            zIndex: 1250,
+            position: "absolute",
+            bottom: "100%",
+            left: "max(12px, env(safe-area-inset-left, 0px))",
+            right: "max(12px, env(safe-area-inset-right, 0px))",
+            zIndex: 1,
           }}
         >
           <Box

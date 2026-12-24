@@ -187,12 +187,22 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 
   return (
     <Dialog
+      className="nix-mobile-overlay"
       open={open}
       onClose={onClose}
       maxWidth="sm"
       fullWidth
       aria-label="Busca global"
-      slotProps={{ paper: { sx: { overflow: "hidden", mt: { sm: -10 } } } }}
+      slotProps={{ paper: { sx: {
+        overflow: "hidden", mt: { md: -10 },
+        "@media (max-width: 1023.95px)": {
+          my: 0,
+          ml: "max(12px, env(safe-area-inset-left, 0px))",
+          mr: "max(12px, env(safe-area-inset-right, 0px))",
+          width: "100%",
+          maxHeight: "calc(100% - max(12px, env(safe-area-inset-top, 0px)) - max(12px, env(safe-area-inset-bottom, 0px)))",
+        },
+      } } }}
     >
       <DialogContent sx={{ p: 0 }}>
         {/* Search Input */}

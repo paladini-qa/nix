@@ -713,6 +713,77 @@ html.platform-ios .bottom-navigation {
   background-clip: text;
 }
 
+body:has(.nix-mobile-shell) {
+  min-height: 0;
+}
+
+.nix-mobile-content,
+.nix-mobile-dock {
+  --nix-mobile-inline: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  padding-left: max(var(--nix-mobile-inline), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--nix-mobile-inline), env(safe-area-inset-right, 0px));
+}
+
+@media (max-width: 26rem) {
+  .nix-mobile-content,
+  .nix-mobile-dock {
+    --nix-mobile-inline: 12px;
+  }
+}
+
+.nix-mobile-dock {
+  position: relative;
+  flex: none;
+  padding-top: 4px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-mobile-keyboard] .nix-mobile-dock {
+  display: none;
+}
+
+html[data-mobile-keyboard] .nix-mobile-shell {
+  position: relative;
+  top: var(--nix-mobile-viewport-top, 0px);
+}
+
+html[data-mobile-keyboard] .nix-mobile-overlay {
+  top: var(--nix-mobile-viewport-top, 0px);
+  bottom: auto;
+  height: var(--nix-mobile-viewport-height);
+}
+
+html[data-mobile-keyboard] .nix-mobile-overlay .MuiDrawer-paper,
+html[data-mobile-keyboard] .nix-mobile-overlay .MuiBackdrop-root {
+  position: absolute;
+}
+
+:is(.transaction-form-drawer--compact, html[data-mobile-keyboard] .nix-mobile-overlay.transaction-form-drawer) .transaction-form-top {
+  position: absolute;
+  top: 0;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  z-index: 1;
+  padding: 0;
+  min-height: 0;
+}
+
+:is(.transaction-form-drawer--compact, html[data-mobile-keyboard] .nix-mobile-overlay.transaction-form-drawer) :is(.transaction-form-breadcrumb, .transaction-form-heading-icon, .transaction-form-heading-hint) {
+  display: none;
+}
+
+:is(.transaction-form-drawer--compact, html[data-mobile-keyboard] .nix-mobile-overlay.transaction-form-drawer) .transaction-form-heading {
+  padding: 10px 64px 10px 12px;
+  min-height: 48px;
+}
+
+:is(.transaction-form-drawer--compact, html[data-mobile-keyboard] .nix-mobile-overlay.transaction-form-drawer) .transaction-form-actions {
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
 /* ============================================
    RESPONSIVE UTILITIES
    ============================================ */
@@ -736,7 +807,7 @@ html, body {
   * { scrollbar-width: none; }
 
   html {
-    font-size: 16px;
+    font-size: 100%;
     -webkit-text-size-adjust: 100%;
     -ms-text-size-adjust: 100%;
   }

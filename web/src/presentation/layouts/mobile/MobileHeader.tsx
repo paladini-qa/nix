@@ -1,6 +1,5 @@
 import { Avatar, Box, IconButton, Typography, alpha } from "@mui/material";
 import { Eye, EyeOff, Search } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import NixLogo from "@/presentation/components/ui/NixLogo";
 import DateFilter from "@/presentation/components/ui/DateFilter";
 import RefreshDataButton from "@/presentation/components/ui/RefreshDataButton";
@@ -16,7 +15,6 @@ interface MobileHeaderProps {
 }
 
 export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch, onRefresh, refreshing }: MobileHeaderProps) {
-  const { t } = useTranslation();
   const { displayName } = useSettings();
   const { isPrivacyMode, togglePrivacyMode } = usePrivacy();
   const { filters, setFilters } = useAppStore();
@@ -29,10 +27,9 @@ export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch,
     <Box
       component="header"
       sx={(theme) => ({
-        position: "fixed",
-        top: 0,
-        insetInline: 0,
-        zIndex: 1100,
+        flexShrink: 0,
+        minWidth: 0,
+        zIndex: 1,
         bgcolor: alpha(theme.palette.background.default, 0.96),
         backdropFilter: "blur(12px)",
         borderBottom: "1px solid",
@@ -40,12 +37,18 @@ export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch,
         paddingTop: "env(safe-area-inset-top, 0px)",
       })}
     >
-      <Box sx={{
-        mx: "auto", maxWidth: 640, px: 1.5, minHeight: 64, display: "grid",
-        gridTemplateColumns: "minmax(0, 1fr) auto auto", alignItems: "center",
+      <Box className="nix-mobile-content" sx={{
+        minHeight: 64, py: 0.5, display: "grid", alignItems: "center", gap: 0.5,
+        gridTemplateAreas: '"identity period actions"',
+        gridTemplateColumns: "minmax(0, 1fr) auto auto",
+        "@media (max-width: 26rem)": {
+          gridTemplateAreas: '"identity actions" "period period"',
+          gridTemplateColumns: "minmax(0, 1fr) auto",
+          pb: 1,
+        },
       }}>
         {isDashboard ? (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0, gridArea: "identity" }}>
             <IconButton onClick={onOpenProfile} aria-label="Abrir perfil" sx={{ width: 44, height: 44, flexShrink: 0 }}>
               <Avatar sx={(theme) => ({
                 width: 34, height: 34, bgcolor: alpha(theme.palette.primary.main, 0.15),
@@ -54,26 +57,34 @@ export default function MobileHeader({ isDashboard, onOpenProfile, onOpenSearch,
                 {firstName ? firstName[0].toLocaleUpperCase("pt-BR") : <NixLogo size={28} />}
               </Avatar>
             </IconButton>
-            <Typography component="h1" fontWeight={700} sx={{ fontSize: 15, lineHeight: 1.25, overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>
+            <Typography component="h1" fontWeight={700} sx={{ fontSize: "0.9375rem", lineHeight: 1.25, overflowWrap: "anywhere" }}>
               {greeting}{firstName ? `, ${firstName}` : ""}
             </Typography>
           </Box>
-        ) : <NixLogo size={36} />}
+        ) : <Box sx={{ gridArea: "identity" }}><NixLogo size={36} /></Box>}
 
-        <DateFilter
-          month={filters.month}
-          year={filters.year}
-          onDateChange={(month, year) => setFilters({ month, year })}
-          pickerOnly
-          headerStyle
-        />
+        <Box sx={{
+          gridArea: "period", minWidth: 0,
+          "@media (max-width: 26rem)": {
+            "& > div, & button": { width: "100%" },
+            "& button": { border: "1px solid", borderColor: "divider" },
+          },
+        }}>
+          <DateFilter
+            month={filters.month}
+            year={filters.year}
+            onDateChange={(month, year) => setFilters({ month, year })}
+            pickerOnly
+            headerStyle
+          />
+        </Box>
 
-        <Box sx={{ display: "flex" }}>
+        <Box sx={{ display: "flex", gridArea: "actions" }}>
           <RefreshDataButton onRefresh={onRefresh} refreshing={refreshing} sx={{ width: 44, height: 44 }} />
           <IconButton color={isPrivacyMode ? "primary" : "default"} onClick={togglePrivacyMode} aria-label={privacyLabel} sx={{ width: 44, height: 44 }}>
             {isPrivacyMode ? <EyeOff size={19} /> : <Eye size={19} />}
           </IconButton>
-          <IconButton onClick={onOpenSearch} aria-label={t("common.search")} sx={{ width: 44, height: 44 }}>
+          <IconButton onClick={onOpenSearch} aria-label="Busca global" sx={{ width: 44, height: 44 }}>
             <Search size={19} />
           </IconButton>
         </Box>

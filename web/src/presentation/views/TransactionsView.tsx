@@ -784,8 +784,8 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
           }`,
         }}
       >
-        {/* Date Filter Toolbar */}
-        <Box
+        {/* No mobile, o seletor de período já está disponível no cabeçalho. */}
+        {!isMobile && <Box
           sx={{
             display: "flex",
             alignItems: "center",
@@ -855,23 +855,26 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
               );
             })}
           </Box>
-        </Box>
+        </Box>}
 
         {/* Toolbar principal */}
         <Box
           sx={{
             p: isMobile ? 1 : 2,
-            display: "flex",
-            flexWrap: isMobile ? "nowrap" : "wrap",
+            display: isMobile ? "grid" : "flex",
+            gridTemplateColumns: "minmax(0, 1fr) auto",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: isMobile ? 1 : 2,
+            ...(isMobile && { "@media (max-width: 26rem)": { gridTemplateColumns: "minmax(0, 1fr)" } }),
           }}
         >
           {/* Campo de busca - flex-grow no mobile para ocupar espaço restante */}
           <SearchBar
             value={searchTerm}
             onChange={setSearchTerm}
-            placeholder="Buscar transações..."
+            placeholder="Buscar transações"
+            inputLabel="Buscar transações"
             minWidth={isMobile ? 0 : 200}
             maxWidth={isMobile ? 9999 : 320}
             fullWidth={false}
@@ -885,90 +888,32 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
               gap: isMobile ? 0.75 : 1,
               minWidth: 0,
               flex: "0 0 auto",
-              justifyContent: isMobile ? "flex-end" : undefined,
+              justifyContent: isMobile ? "space-between" : undefined,
             }}
           >
             {isMobile ? (
-              /* ── Mobile: pílula única filtro + download ── */
-              <Box
-                sx={{
-                  display: "inline-flex",
-                  alignItems: "stretch",
-                  height: 38,
-                  border: "1px solid",
-                  borderColor: activeFiltersCount > 0 ? "primary.main" : "divider",
-                  borderRadius: "12px",
-                  overflow: "hidden",
-                  flexShrink: 0,
-                  transition: "border-color 0.2s",
-                  ...(activeFiltersCount > 0 && {
-                    background: `linear-gradient(135deg, ${alpha("#6366f1", 0.08)} 0%, ${alpha("#8b5cf6", 0.06)} 100%)`,
-                  }),
-                }}
-              >
-                {/* Botão de filtros */}
-                <Box
-                  onClick={() => setShowFilters(!showFilters)}
-                  sx={{
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 48,
-                    cursor: "pointer",
-                    transition: "background 0.15s",
-                    "&:active": { bgcolor: alpha(theme.palette.primary.main, 0.1) },
-                  }}
+              <>
+                <Button
+                  variant="outlined"
+                  startIcon={<FilterIcon fontSize="small" />}
+                  aria-haspopup="dialog"
+                  aria-expanded={showFilters}
+                  onClick={() => setShowFilters(true)}
+                  sx={{ minHeight: 44, borderRadius: "12px", textTransform: "none", flexWrap: "wrap", gap: 0.5 }}
                 >
-                  <FilterIcon sx={{ fontSize: 16, color: activeFiltersCount > 0 ? "primary.main" : "text.secondary" }} />
-                  {activeFiltersCount > 0 && (
-                    <Box
-                      sx={{
-                        position: "absolute",
-                        top: 4,
-                        right: 4,
-                        width: 14,
-                        height: 14,
-                        borderRadius: "50%",
-                        bgcolor: "primary.main",
-                        color: "#fff",
-                        fontSize: 8,
-                        fontWeight: 700,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        lineHeight: 1,
-                      }}
-                    >
-                      {activeFiltersCount}
-                    </Box>
-                  )}
-                </Box>
-
-                {/* Divisor */}
-                <Box sx={{ width: "1px", bgcolor: "divider", flexShrink: 0 }} />
-
-                {/* Botão de download */}
-                <Box
-                  onClick={isExporting || filteredData.length === 0 ? undefined : (e) => setAnchorEl(e.currentTarget as HTMLElement)}
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 48,
-                    cursor: isExporting || filteredData.length === 0 ? "default" : "pointer",
-                    opacity: filteredData.length === 0 ? 0.35 : 1,
-                    transition: "background 0.15s",
-                    "&:active": filteredData.length === 0 ? undefined : { bgcolor: alpha(theme.palette.primary.main, 0.1) },
-                  }}
+                  Filtros{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ""}
+                </Button>
+                <IconButton
+                  aria-label="Exportar transações"
+                  aria-haspopup="menu"
+                  aria-expanded={Boolean(anchorEl)}
+                  onClick={(event) => setAnchorEl(event.currentTarget)}
+                  disabled={isExporting || filteredData.length === 0}
+                  sx={{ minWidth: 44, minHeight: 44 }}
                 >
-                  {isExporting ? (
-                    <CircularProgress size={12} />
-                  ) : (
-                    <DownloadIcon sx={{ fontSize: 16, color: "text.secondary" }} />
-                  )}
-                </Box>
-              </Box>
+                  {isExporting ? <CircularProgress size={16} /> : <DownloadIcon fontSize="small" />}
+                </IconButton>
+              </>
             ) : (
               /* ── Desktop: botões separados ── */
               <>
@@ -1068,19 +1013,23 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
         {/* ── Filtros: bottom sheet no mobile, inline no desktop ── */}
         {isMobile ? (
           <SwipeableDrawer
+            className="nix-mobile-overlay"
             anchor="bottom"
             open={showFilters}
             onClose={() => setShowFilters(false)}
             onOpen={() => setShowFilters(true)}
             disableSwipeToOpen
             PaperProps={{
+              role: "dialog",
+              "aria-modal": true,
+              "aria-labelledby": "transaction-filters-title",
               sx: {
                 borderRadius: "20px 20px 0 0",
-                maxHeight: "80vh",
-                overflowY: "auto",
-                background: isDarkMode
-                  ? `linear-gradient(160deg, ${alpha("#1e293b", 0.98)} 0%, ${alpha("#0f172a", 1)} 100%)`
-                  : "linear-gradient(160deg, #ffffff 0%, #f8fafc 100%)",
+                maxHeight: "calc(var(--nix-mobile-viewport-height, 100dvh) - max(12px, env(safe-area-inset-top, 0px)))",
+                bgcolor: "background.paper",
+                overflow: "hidden",
+                paddingLeft: "env(safe-area-inset-left, 0px)",
+                paddingRight: "env(safe-area-inset-right, 0px)",
               },
             }}
           >
@@ -1090,10 +1039,10 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
             </Box>
 
             {/* Header do drawer */}
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.5, py: 1.5 }}>
+            <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", px: 2, py: 0.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <FilterIcon fontSize="small" color="primary" />
-                <Typography variant="subtitle1" fontWeight={700}>
+                <Typography id="transaction-filters-title" variant="subtitle1" fontWeight={700}>
                   Filtros
                 </Typography>
                 {activeFiltersCount > 0 && (
@@ -1115,7 +1064,7 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
                     Limpar
                   </Button>
                 )}
-                <IconButton size="small" onClick={() => setShowFilters(false)} sx={{ color: "text.secondary" }}>
+                <IconButton aria-label="Fechar filtros" size="small" onClick={() => setShowFilters(false)} sx={{ color: "text.secondary", minWidth: 44, minHeight: 44 }}>
                   <CloseIcon fontSize="small" />
                 </IconButton>
               </Box>
@@ -1124,7 +1073,10 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
             <Divider />
 
             {/* Conteúdo dos filtros */}
-            <Stack spacing={2} sx={{ p: 2.5, pb: 4 }}>
+            <Stack spacing={2} sx={{
+              minHeight: 0, overflowY: "auto", overscrollBehaviorY: "contain", p: 2,
+              pb: "calc(16px + env(safe-area-inset-bottom, 0px))",
+            }}>
               {/* Chips de filtros ativos */}
               {activeFiltersCount > 0 && (
                 <Stack direction="row" flexWrap="wrap" gap={1}>
@@ -1153,7 +1105,7 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
                 <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ mb: 1, display: "block", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 10 }}>
                   Tipo
                 </Typography>
-                <Stack direction="row" gap={1}>
+                <Stack direction="row" gap={1} flexWrap="wrap">
                   {(["all", "income", "expense"] as const).map((val) => (
                     <Chip
                       key={val}
@@ -1163,7 +1115,8 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
                       size="medium"
                       sx={{
                         borderRadius: "10px",
-                        flex: 1,
+                        flex: "1 0 auto",
+                        minHeight: 44,
                         cursor: "pointer",
                         fontWeight: filterType === val ? 600 : 400,
                         ...(filterType === val && val === "income" && { bgcolor: alpha("#10b981", 0.15), color: "#10b981", border: "none" }),
@@ -1180,7 +1133,7 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
                 <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ mb: 1, display: "block", textTransform: "uppercase", letterSpacing: 0.5, fontSize: 10 }}>
                   Status
                 </Typography>
-                <Stack direction="row" gap={1}>
+                <Stack direction="row" gap={1} flexWrap="wrap">
                   {(["all", "paid", "pending"] as const).map((val) => (
                     <Chip
                       key={val}
@@ -1190,7 +1143,8 @@ const TransactionsView: React.FC<TransactionsViewProps> = ({
                       size="medium"
                       sx={{
                         borderRadius: "10px",
-                        flex: 1,
+                        flex: "1 0 auto",
+                        minHeight: 44,
                         cursor: "pointer",
                         fontWeight: filterPaymentStatus === val ? 600 : 400,
                         ...(filterPaymentStatus === val && val === "paid" && { bgcolor: alpha("#10b981", 0.15), color: "#10b981", border: "none" }),

@@ -32,7 +32,7 @@ function NavItem({ label, icon, active, onClick }: NavItemProps) {
       })}
     >
       {icon}
-      <Box component="span" sx={{ fontSize: 10, lineHeight: 1.2, fontWeight: active ? 700 : 500 }}>
+      <Box component="span" sx={{ fontSize: "0.625rem", lineHeight: 1.2, fontWeight: active ? 700 : 500, overflowWrap: "anywhere" }}>
         {label}
       </Box>
     </ButtonBase>
@@ -59,16 +59,14 @@ export default function MobileNavigation({
       component="nav"
       aria-label={t("nav.menu")}
       sx={{
-        position: "fixed",
-        insetInline: 12,
         mx: "auto",
-        bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
         maxWidth: 376,
-        zIndex: 1200,
+        minWidth: 0,
         display: "flex",
         alignItems: "center",
         gap: 1,
         pointerEvents: "none",
+        "@media (max-width: 19rem)": { flexWrap: "wrap", justifyContent: "flex-end" },
       }}
     >
       <Box
@@ -84,6 +82,7 @@ export default function MobileNavigation({
           backdropFilter: "blur(16px)",
           boxShadow: `0 8px 24px ${alpha(theme.palette.common.black, theme.palette.mode === "dark" ? 0.42 : 0.14)}`,
           pointerEvents: "auto",
+          "@media (max-width: 19rem)": { flexBasis: "100%" },
         })}
       >
         <NavItem label={t("nav.dashboard")} icon={<HomeOutlined />} active={currentView === "dashboard"} onClick={() => onNavigate("dashboard")} />

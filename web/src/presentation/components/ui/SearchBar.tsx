@@ -15,6 +15,7 @@ interface SearchBarProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputLabel?: string;
   minWidth?: number;
   maxWidth?: number;
   flex?: number;
@@ -37,6 +38,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChange,
   placeholder = "Buscar...",
+  inputLabel = placeholder,
   minWidth = 200,
   maxWidth = 320,
   flex = 1,
@@ -53,6 +55,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
     <TextField
       size="small"
       placeholder={placeholder}
+      inputProps={{ "aria-label": inputLabel }}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       fullWidth={fullWidth}
@@ -64,7 +67,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         ),
         endAdornment: value && (
           <InputAdornment position="end">
-            <IconButton size="small" onClick={handleClear}>
+            <IconButton size="small" aria-label="Limpar busca" onClick={handleClear}>
               <CloseIcon fontSize="small" />
             </IconButton>
           </InputAdornment>

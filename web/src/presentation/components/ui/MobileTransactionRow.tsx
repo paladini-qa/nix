@@ -32,7 +32,11 @@ export default function MobileTransactionRow({
         textAlign: "left",
         borderBottom: isLast ? 0 : 1,
         borderColor: "divider",
-        "&.Mui-focusVisible": { bgcolor: "action.focus" },
+        "@media (max-width: 20rem)": {
+          gridTemplateColumns: "minmax(0, 1fr)",
+          rowGap: 0.5,
+        },
+        "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
       }}
     >
       <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
@@ -48,7 +52,7 @@ export default function MobileTransactionRow({
         variant="body2"
         fontWeight={700}
         color={transaction.type === "income" ? "success.main" : "error.main"}
-        sx={{ textAlign: "right", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}
+        sx={{ minWidth: 0, textAlign: "right", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}
       >
         {amount}
       </Typography>

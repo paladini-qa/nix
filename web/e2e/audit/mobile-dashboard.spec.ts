@@ -25,9 +25,16 @@ test("shows the mobile cash flow, shortcut carousel, agenda and floating dock", 
     }));
   }, user);
   await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
   await page.route("https://nix-audit.invalid/**", (route) => {
     const url = new URL(route.request().url());
-    return route.fulfill({ json: url.pathname.endsWith("/user_settings") ? {
+    const headers = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": route.request().headers()["access-control-request-headers"] ?? "authorization, apikey",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    return route.fulfill({ headers, json: url.pathname.endsWith("/user_settings") ? {
       user_id: user.id, display_name: "Marina Teste", theme_preference: "light",
       categories_income: DEFAULT_CATEGORIES.income, categories_expense: DEFAULT_CATEGORIES.expense,
       payment_method_configs: DEFAULT_PAYMENT_METHOD_CONFIGS,
@@ -37,7 +44,11 @@ test("shows the mobile cash flow, shortcut carousel, agenda and floating dock", 
   await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
   const header = page.getByRole("banner");
   const main = page.getByRole("main");
-  await expect(header.getByRole("heading", { name: "Bom dia, Marina" })).toBeVisible();
+  const greeting = header.getByRole("heading", { name: "Bom dia, Marina" });
+  await expect(greeting).toBeVisible();
+  expect(await greeting.evaluate((element) => element.scrollHeight)).toBeLessThanOrEqual(
+    await greeting.evaluate((element) => element.clientHeight + 1),
+  );
   await expect(header.getByRole("button", { name: /Selecionar mês, Nov/ })).toBeVisible();
 
   const card = (title: string) => main.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });

@@ -309,18 +309,26 @@ const DateFilter: React.FC<DateFilterProps> = ({
 
       {/* ── Bottom sheet de seleção mês/ano (mobile) ── */}
       <SwipeableDrawer
+        className="nix-mobile-overlay"
         anchor="bottom"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         onOpen={() => setDrawerOpen(true)}
         disableSwipeToOpen
         PaperProps={{
+          role: "dialog",
+          "aria-modal": true,
+          "aria-label": "Selecionar mês",
           sx: {
             borderRadius: "20px 20px 0 0",
+            maxHeight: "calc(var(--nix-mobile-viewport-height, 100dvh) - max(12px, env(safe-area-inset-top, 0px)))",
+            overscrollBehaviorY: "contain",
+            paddingLeft: "env(safe-area-inset-left, 0px)",
+            paddingRight: "env(safe-area-inset-right, 0px)",
             background: isDarkMode
               ? `linear-gradient(160deg, ${alpha("#1e293b", 0.98)} 0%, ${alpha("#0f172a", 1)} 100%)`
               : "linear-gradient(160deg, #ffffff 0%, #f8fafc 100%)",
-            pb: "env(safe-area-inset-bottom, 16px)",
+            pb: "calc(16px + env(safe-area-inset-bottom, 0px))",
           },
         }}
       >

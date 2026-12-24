@@ -115,11 +115,19 @@ test("keeps mobile navigation and transaction creation reachable", async ({ page
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     }));
   }, user);
-  await page.route("https://nix-audit.invalid/**", (route) =>
-    route.fulfill({ json: route.request().url().includes("/user_settings") ? {
+  await page.route("https://fonts.googleapis.com/**", (route) => route.abort());
+  await page.route("https://fonts.gstatic.com/**", (route) => route.abort());
+  await page.route("https://nix-audit.invalid/**", (route) => {
+    const headers = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": route.request().headers()["access-control-request-headers"] ?? "authorization, apikey",
+    };
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    return route.fulfill({ headers, json: route.request().url().includes("/user_settings") ? {
       user_id: user.id, theme_preference: "light", payment_method_configs: DEFAULT_PAYMENT_METHOD_CONFIGS,
-    } : [] })
-  );
+    } : [] });
+  });
 
   await page.clock.setFixedTime(new Date("2026-11-05T15:00:00Z"));
   await page.setViewportSize({ width: 320, height: 700 });
@@ -127,11 +135,11 @@ test("keeps mobile navigation and transaction creation reachable", async ({ page
   const header = page.getByRole("banner");
   await expect(header.getByRole("button", { name: "Menu" })).toHaveCount(0);
   const dateButton = header.getByRole("button", { name: /Selecionar mês/ });
-  const searchButton = header.getByRole("button", { name: "Buscar" });
+  const searchButton = header.getByRole("button", { name: "Busca global" });
   await expect(searchButton).toBeVisible();
   const dateBounds = await dateButton.boundingBox();
   const searchBounds = await searchButton.boundingBox();
-  expect(dateBounds!.x + dateBounds!.width).toBeLessThanOrEqual(searchBounds!.x);
+  expect(dateBounds!.y).toBeGreaterThanOrEqual(searchBounds!.y + searchBounds!.height);
   expect(searchBounds!.width).toBeGreaterThanOrEqual(44);
 
   await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Perfil" }).click();
@@ -155,6 +163,20 @@ test("keeps mobile navigation and transaction creation reachable", async ({ page
   await page.keyboard.press("Escape");
   await expect(createDialog).toBeHidden();
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Nova Transação" }).click();
+  const descriptionInput = createDialog.getByRole("combobox", { name: "Descrição" });
+  await descriptionInput.focus();
+  await page.setViewportSize({ width: 390, height: 360 });
+  await expect(descriptionInput).toBeFocused();
+  await expect.poll(() => descriptionInput.evaluate((input) => {
+    const rect = input.getBoundingClientRect();
+    return input.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+  await expect(createDialog.getByRole("button", { name: "Criar Transação" })).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(createDialog).toBeHidden();
+
   for (const width of [390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/transactions");
@@ -165,6 +187,25 @@ test("keeps mobile navigation and transaction creation reachable", async ({ page
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   }
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  const listSearch = page.getByRole("textbox", { name: "Buscar transações" });
+  await listSearch.focus();
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperties(viewport, {
+      height: { value: 365, configurable: true },
+      offsetTop: { value: 38, configurable: true },
+    });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect.poll(() => listSearch.evaluate((input) => {
+    const viewport = window.visualViewport!;
+    const rect = input.getBoundingClientRect();
+    return rect.bottom <= viewport.offsetTop + viewport.height
+      && input.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+  await expect(page.getByRole("navigation", { name: "Menu" })).toBeHidden();
 });
 
 test("blocks future-only recurrence changes while leaving occurrence actions available", async ({ page }) => {
@@ -388,8 +429,9 @@ test("shows compact mobile rows with full details and a stationary bottom bar", 
   await expect(details.getByRole("button", { name: "Excluir" })).toBeVisible();
   await details.getByRole("button", { name: "Fechar", exact: true }).click();
 
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const content = page.getByRole("main");
+  await content.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await expect.poll(isAnchored).toEqual({ bottom: 12, transform: "none" });
   await page.reload();
   await expect.poll(isAnchored).toEqual({ bottom: 12, transform: "none" });
