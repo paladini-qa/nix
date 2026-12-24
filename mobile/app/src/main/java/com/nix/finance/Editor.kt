@@ -23,7 +23,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 
 @Composable
-fun Editor(model: FinanceModel, ledger: Ledger, item: Entry) {
+fun Editor(model: FinanceModel, ledger: Ledger, item: Entry, hideAmounts: Boolean) {
     val context = LocalContext.current
     val create = item.cents == 0L && ledger.entries.none { it.id == item.id }
     val active = item.editable && !model.busy
@@ -47,20 +47,8 @@ fun Editor(model: FinanceModel, ledger: Ledger, item: Entry) {
             IconButton(back, enabled = !model.busy) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
             Text(when {
                 create -> "Novo lançamento"
-                item.editable -> "Editar lançamento"
-                else -> "Detalhes do lançamento"
+                else -> "Editar lançamento"
             }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-        if (!item.editable) {
-            Text("Abra o Nix na web para alterar lançamentos recorrentes, parcelados ou compartilhados.",
-                color = MaterialTheme.colorScheme.primary)
-            Text(item.title, style = MaterialTheme.typography.headlineSmall)
-            Text((if (income) "Receita · " else "Despesa · ") + money(item.cents))
-            Text("$category · $method")
-            Text("Data da transação · ${date.format(shortDate)}")
-            invoice?.let { Text("Vencimento · ${it.format(shortDate)}") }
-            Text(if (!paid) "Pendente" else if (income) "Recebido" else "Pago")
-            return@Column
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(false, true).forEach { option ->
@@ -103,7 +91,10 @@ fun Editor(model: FinanceModel, ledger: Ledger, item: Entry) {
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Excluir lançamento?") },
-        text = { Text("${item.title} · ${money(item.cents)}\nEsta ação não pode ser desfeita.") },
+        text = {
+            Text(if (hideAmounts) "${item.title}\nEsta ação não pode ser desfeita."
+                else "${item.title} · ${money(item.cents)}\nEsta ação não pode ser desfeita.")
+        },
         dismissButton = { TextButton({ confirm = false }) { Text("Cancelar") } },
         confirmButton = { TextButton({ confirm = false; model.save(item, delete = true) }) {
             Text("Excluir", color = MaterialTheme.colorScheme.error)

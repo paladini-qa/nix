@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Android dashboard and transactions** — Use a floating navigation dock to switch between the monthly dashboard and the transaction list. The dashboard highlights cash flow and recent entries. Transactions has search, filters and a detail screen, with edits for simple entries. Both screens share the selected month and privacy state.
+  - **Design reference** — [Nix Orbit Android in Stitch](https://stitch.withgoogle.com/projects/3979410356918071626)
+  - **Modified files** — `mobile/app/src/main/java/com/nix/finance/{MainActivity,Dashboard,Editor}.kt` and `mobile/app/src/test/java/com/nix/finance/DashboardTest.kt`
+  - **Added files** — `mobile/app/src/main/java/com/nix/finance/{OrbitScreens,Transactions}.kt`, `mobile/app/src/main/res/font/{inter_regular,inter_semibold,sora_bold}.ttf` and `mobile/app/src/main/res/raw/{inter_ofl,sora_ofl}.txt`
+
 ### Changed
 
 - **Orbit interface** — Adapt the mobile dashboard and desktop categories prototypes from Stitch. Reuse the same page headings, solid panels, financial metrics, chart containers, navigation states and control radii across web screens.

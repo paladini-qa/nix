@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -38,13 +39,36 @@ val lavender = Color(0xFFA78BFA)
 val midnight = Color(0xFF171324)
 val cloud = Color(0xFFF5F3FF)
 val corners = RoundedCornerShape(20.dp)
+val controlShape = RoundedCornerShape(12.dp)
 private val day = lightColorScheme(
-    primary = violet, background = cloud, surface = Color.White, onSurface = midnight,
-    onBackground = midnight, primaryContainer = Color(0xFFECE5FF), onPrimaryContainer = Color(0xFF5126BA)
+    primary = Color(0xFF6234D6), background = cloud, surface = Color.White, onSurface = midnight,
+    onBackground = midnight, onPrimary = Color.White, primaryContainer = Color(0xFFECE5FF),
+    onPrimaryContainer = Color(0xFF5126BA), onSurfaceVariant = Color(0xFF5F566D),
+    surfaceVariant = Color(0xFFF0EBF9), outline = Color(0xFF817690), outlineVariant = Color(0xFFDED5EE),
 )
 private val night = darkColorScheme(
-    primary = lavender, background = midnight, surface = Color(0xFF251F36),
-    onSurface = cloud, onBackground = cloud, primaryContainer = Color(0xFF362865)
+    primary = lavender, background = midnight, surface = Color(0xFF201A2D), onSurface = cloud,
+    onBackground = cloud, onPrimary = midnight, primaryContainer = Color(0xFF362865),
+    onPrimaryContainer = cloud, onSurfaceVariant = Color(0xFFBDB5CF), surfaceVariant = Color(0xFF2B2438),
+    outline = Color(0xFF817690), outlineVariant = Color(0xFF393148),
+)
+
+private val inter = FontFamily(
+    Font(R.font.inter_regular),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
+private val sora = FontFamily(Font(R.font.sora_bold, FontWeight.Bold))
+private val defaultType = Typography()
+private val orbitType = Typography(
+    displaySmall = defaultType.displaySmall.copy(fontFamily = sora, fontWeight = FontWeight.Bold),
+    headlineSmall = defaultType.headlineSmall.copy(fontFamily = sora, fontWeight = FontWeight.Bold),
+    titleLarge = defaultType.titleLarge.copy(fontFamily = sora, fontWeight = FontWeight.Bold),
+    titleMedium = defaultType.titleMedium.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold),
+    bodyLarge = defaultType.bodyLarge.copy(fontFamily = inter),
+    bodyMedium = defaultType.bodyMedium.copy(fontFamily = inter),
+    bodySmall = defaultType.bodySmall.copy(fontFamily = inter),
+    labelLarge = defaultType.labelLarge.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold),
+    labelMedium = defaultType.labelMedium.copy(fontFamily = inter, fontWeight = FontWeight.SemiBold),
 )
 
 class MainActivity : ComponentActivity() {
@@ -57,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun NixApp(model: FinanceModel = viewModel()) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) night else day) {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) night else day, typography = orbitType) {
         val snackbar = remember { SnackbarHostState() }
         val message = model.message
         LaunchedEffect(message) {
@@ -66,25 +90,19 @@ fun NixApp(model: FinanceModel = viewModel()) {
                 model.dismiss()
             }
         }
-        Scaffold(
-            modifier = Modifier.imePadding(),
-            snackbarHost = { SnackbarHost(snackbar) },
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                val ledger = model.ledger
-                val entry = model.editing
-                Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-                    when {
-                        ledger == null -> Login(model)
-                        else -> {
-                            val screens = rememberSaveableStateHolder()
-                            if (entry != null) Editor(model, ledger, entry)
-                            else screens.SaveableStateProvider("dashboard") { Dashboard(model, ledger) }
-                        }
-                    }
+        val ledger = model.ledger
+        if (ledger == null) {
+            Scaffold(
+                modifier = Modifier.imePadding(),
+                snackbarHost = { SnackbarHost(snackbar) },
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { Login(model) }
+                    if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
+        } else {
+            LedgerScreens(model, ledger, snackbar)
         }
     }
 }
