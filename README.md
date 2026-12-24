@@ -10,20 +10,18 @@ Aplicação moderna de gerenciamento de finanças pessoais com análise intelige
 [![MUI](https://img.shields.io/badge/MUI-7.x-007FFF?logo=mui)](https://mui.com/)
 [![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?logo=supabase)](https://supabase.com/)
 [![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite)](https://vitejs.dev/)
-[![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-7548F8?logo=android)](https://developer.android.com/compose)
 
 </div>
 
-## Um repositório, dois aplicativos
+## Estrutura do repositório
 
 | Pasta | Finalidade |
 | --- | --- |
-| [web/](web/) | Aplicação React e TypeScript para o navegador no PC, com layout responsivo e PWA |
-| [mobile/](mobile/) | Aplicativo Android independente em Kotlin e Jetpack Compose |
-| [supabase/](supabase/) | Funções e migrações compartilhadas pelos dois clientes |
+| [web/](web/) | Aplicação React e TypeScript para navegadores no desktop, tablet e celular, com instalação como PWA |
+| [supabase/](supabase/) | Funções e migrações do backend |
 | [docs/](docs/) | Requisitos, design, SQL e histórico de mudanças |
 
-Use o mesmo projeto Supabase nos dois aplicativos para acessar a mesma conta. Se já tinha o projeto clonado, mova o arquivo local `.env` para `web/.env` e execute os comandos npm dentro de `web/`.
+Configure o projeto Supabase em `web/.env` e execute os comandos npm dentro de `web/`.
 
 ## Funcionalidades da web
 
@@ -113,34 +111,11 @@ Acesse [http://localhost:3000](http://localhost:3000)
 
 ## Releases
 
-Cada atualização da `main`, inclusive merges que alteram apenas a web ou a documentação, gera uma [release no GitHub](https://github.com/paladini-qa/nix/releases) com a tag `v2.0.<número de commits>`. A tag aponta para o commit publicado. A descrição reúne os títulos dos commits, os pull requests e a comparação com a versão anterior.
+Cada atualização da `main` gera uma [release no GitHub](https://github.com/paladini-qa/nix/releases) com a tag `v2.0.<número de commits>`. A tag aponta para o commit publicado. A descrição reúne os títulos dos commits, os pull requests e a comparação com a versão anterior.
 
-O APK de teste é anexado quando o build Android e os testes terminam com sucesso. Se o build falhar, a release continua disponível. Execute novamente o workflow **Nix Release and Android APK** para anexar o APK que faltou. A reexecução preserva a tag e os arquivos já publicados.
+## Empacotamento legado
 
-## Android nativo
-
-Abra `mobile/` no Android Studio ou use o terminal a partir da raiz do repositório. Use JDK 21, Android SDK 36 e Build Tools 35.0.0. O aplicativo suporta Android 7.0 ou superior.
-
-```sh
-cd mobile
-./gradlew :app:testDebugUnitTest :app:assembleDebug
-```
-
-No Windows, use `gradlew.bat`. O arquivo de instalação fica em `mobile/app/build/outputs/apk/debug/app-debug.apk`. A prévia usa o identificador `com.nix.finance.nativepreview` para coexistir com o app anterior. O workflow Android anexa o artefato `nix-android-debug` às execuções de build.
-
-Para usar a conta real, defina `SUPABASE_URL` e `SUPABASE_ANON_KEY` como variáveis de ambiente ou em `mobile/local.properties` antes de compilar. Informe apenas uma chave pública do tipo `sb_publishable_…` ou JWT `anon`. Os valores são incorporados ao APK. As permissões de acesso dependem das políticas RLS do Supabase.
-
-```properties
-SUPABASE_URL=https://seu-projeto.supabase.co
-SUPABASE_ANON_KEY=sb_publishable_exemplo
-```
-
-- **Demonstração** — Funciona mesmo sem configurar o Supabase. Os dados fictícios são descartados ao sair.
-- **Conta real** — Entre com e-mail e senha de uma conta existente. A sessão fica em memória. Ao encerrar o processo, será necessário entrar novamente. Use o botão de recarregar para buscar mudanças da web.
-- **Resumo e lançamentos** — Navegue pelos meses a partir de janeiro de 2026. Consulte saldo, receitas e despesas, oculte valores, pesquise e filtre. Crie, edite, pague e exclua lançamentos simples. Os cartões seguem as datas de fechamento e vencimento configuradas na web.
-- **Escopo da prévia** — Parcelas, recorrências e lançamentos vinculados são consultáveis. Use a web para alterá-los, administrar a conta e acessar recursos como metas, orçamentos, Pluggy, exportações e Nix AI. A integração da Carteira do Google permanece no cliente anterior.
-
-O projeto Capacitor anterior continua em `web/android/` para transição. Dentro de `web/`, o comando `npm run android:build` ainda gera esse cliente. O projeto em `mobile/` compila sem Node, Capacitor ou WebView.
+O cliente Capacitor em `web/android/` pode ser compilado manualmente com `npm run android:build` dentro de `web/`.
 
 ## ️ Banco de Dados (Supabase)
 
@@ -186,9 +161,6 @@ O banco gera as parcelas e ocorrências ao gravar a transação. Para recorrênc
 
 ### IA
 - **Google Gemini AI** - Análises inteligentes e Smart Input
-
-### Mobile
-- **Kotlin e Jetpack Compose** - Android nativo com Material 3 e testes em Robolectric
 
 ### Build & Testes
 - **Vite 6** - Build tool

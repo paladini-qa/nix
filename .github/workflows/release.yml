@@ -1,0 +1,54 @@
+name: Nix Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish changes on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          tag="v2.0.$(git rev-list --count "$GITHUB_SHA")"
+          if git rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -1 "refs/tags/$tag")" = "$GITHUB_SHA" || {
+              echo "::error::A tag $tag já pertence a outro commit."
+              exit 1
+            }
+            if gh release view "$tag" --json url --jq .url; then
+              exit 0
+            fi
+          fi
+
+          base="${BEFORE:-$GITHUB_SHA^1}"
+          args=()
+          if git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+            previous=$(git describe --tags --first-parent --abbrev=0 --match 'v[0-9]*' "$base" || true)
+            if [[ -n "$previous" ]]; then
+              args+=(--notes-start-tag "$previous")
+            fi
+          else
+            base=""
+          fi
+          {
+            echo '## Mudanças'
+            echo
+            git log --no-merges --reverse --format='- %s (%h)' "${base:+$base..}$GITHUB_SHA"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Nix $tag" \
+            --notes-file "$RUNNER_TEMP/notes.md" --generate-notes "${args[@]}"

@@ -252,7 +252,7 @@ Custom transaction tags:
 - **Google Gemini AI** - Generative AI integration
 
 ### Mobile
-- **Android** — The standalone Kotlin and Jetpack Compose client in `mobile/` uses Supabase Auth and RLS. The preview supports email/password login, an isolated demo, monthly totals, search, filters, privacy mode and CRUD for individual transactions. Recurring, installment and linked entries are read-only. The web client remains available for advanced operations.
+- **Responsive web and PWA** — The browser app serves desktop, tablet and mobile and can be installed as a PWA.
 - **Capacitor 8** — Legacy wrapper retained in `web/android/` during migration.
 
 ### Miscellaneous
@@ -341,17 +341,9 @@ npm run dev
 
 Visit [http://localhost:3000](http://localhost:3000)
 
-### Mobile Builds
-
-```bash
-# From the repository root
-cd mobile
-./gradlew :app:testDebugUnitTest :app:assembleDebug
-```
-
 ### Environment Variables
 
-Use `web/.env` for the browser client. Android reads only the public Supabase URL and anon key from the environment or `mobile/local.properties`.
+Use `web/.env` for the browser client.
 
 ```env
 SUPABASE_URL=https://xxx.supabase.co
@@ -509,7 +501,7 @@ Reference index of views mapped with their main components and elements.
   - **Main Menu**: Nix AI, Dashboard, Transactions, Splits, Recurring, Payment Methods, Categories
   - **Planning**: Budgets, Goals, Planning
   - **Controls**: Privacy Mode toggle (`Alt+P`), Theme Selector (Light/Dark/System), User profile, and Logout trigger
-  - **Profile** displays the installed version. **Atualizar versão** applies the available web update and reopens the current screen with the stored session. On Android, the action opens the official APK release.
+  - **Profile** displays the running version. On the web and PWA, **Atualizar versão** applies the available update and reopens the current screen with the stored session.
 
 ---
 

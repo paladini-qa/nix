@@ -63,10 +63,3 @@ web/ios/DerivedData/
 web/android/app/src/main/assets/public/
 web/ios/App/App/public/
 *.zip
-mobile/.gradle/
-mobile/.kotlin/
-mobile/local.properties
-mobile/**/build/
-mobile/build/
-mobile/**/*.jks
-mobile/**/*.keystore
