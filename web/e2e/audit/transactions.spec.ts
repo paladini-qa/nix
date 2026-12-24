@@ -410,8 +410,9 @@ test("shows compact mobile rows with full details and a stationary bottom bar", 
   await expect(details.getByRole("button", { name: "Excluir" })).toBeVisible();
   await details.getByRole("button", { name: "Fechar", exact: true }).click();
 
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const content = page.getByRole("main");
+  await content.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await expect.poll(isAnchored).toEqual({ bottom: 12, transform: "none" });
   await page.reload();
   await expect.poll(isAnchored).toEqual({ bottom: 12, transform: "none" });
