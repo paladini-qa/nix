@@ -187,6 +187,25 @@ test("keeps mobile navigation and transaction creation reachable", async ({ page
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   }
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  const listSearch = page.getByRole("textbox", { name: "Buscar transações" });
+  await listSearch.focus();
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperties(viewport, {
+      height: { value: 365, configurable: true },
+      offsetTop: { value: 38, configurable: true },
+    });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect.poll(() => listSearch.evaluate((input) => {
+    const viewport = window.visualViewport!;
+    const rect = input.getBoundingClientRect();
+    return rect.bottom <= viewport.offsetTop + viewport.height
+      && input.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+  await expect(page.getByRole("navigation", { name: "Menu" })).toBeHidden();
 });
 
 test("blocks future-only recurrence changes while leaving occurrence actions available", async ({ page }) => {
